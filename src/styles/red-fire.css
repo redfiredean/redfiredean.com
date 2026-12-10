@@ -299,3 +299,12 @@
     transform: none;
   }
 }
+
+/* RED FIRE: the home dot grid's pinholes, 15% bigger than upstream's
+   (0.3125px / 0.625px → 0.359px / 0.719px) at the same 9.375px pitch.
+   Unlayered so it outranks the vendored rule in globals.css's @layer base. */
+.home-dot-grid {
+  -webkit-mask-image: radial-gradient(circle, transparent 0.359375px, #000 0.71875px);
+  mask-image: radial-gradient(circle, transparent 0.359375px, #000 0.71875px);
+}
+

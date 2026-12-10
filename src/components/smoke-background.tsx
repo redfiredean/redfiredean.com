@@ -1,4 +1,4 @@
-/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). One departure, marked RED FIRE below: touch drags paint it too, so phone visitors see it. Mouse behaviour is upstream's, unchanged. */
+/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). Departures, each marked RED FIRE below: the dye sweeps a red band (deep pink → red) instead of the full rainbow, at a little more strength so red reads as bright, and touch drags paint it too, so phone visitors see it. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -570,7 +570,9 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
           b = 1 - f;
           break;
       }
-      return { r: 0.4 * r, g: 0.4 * g, b: 0.4 * b };
+      // RED FIRE: 0.6, not upstream's 0.4. Red carries far less luminance than the
+      // rainbow's yellows and greens, so the red band needs more dye to read as bright.
+      return { r: 0.6 * r, g: 0.6 * g, b: 0.6 * b };
     };
 
     const splat = (
@@ -597,7 +599,8 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     };
 
     // ── Simulation loop. ───────────────────────────────────────────────────
-    let hue = Math.random();
+    let huePhase = Math.random() * Math.PI * 2;
+    let hue = 0;
     let idleTime = 0;
 
     step = (now) => {
@@ -629,7 +632,11 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       if (pointer.moved) {
         pointer.moved = false;
         idleTime = 0;
-        hue = (hue + 0.01) % 1;
+        // RED FIRE: sweep a red band, deep pink (0.945) → red → a hair of orange (0.015),
+        // not the full wheel. Kept tight on purpose: the dye is additive, so any real
+        // orange piles up into yellow where strokes overlap.
+        huePhase += 0.012;
+        hue = (0.945 + 0.07 * (0.5 + 0.5 * Math.sin(huePhase))) % 1;
         // The CACHED rect, not `canvas.clientWidth/clientHeight`. Those are
         // layout reads inside a rAF that runs BEFORE layout, so a pending
         // invalidation — a rail expand, say — is flushed synchronously to answer
