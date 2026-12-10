@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Poppins } from "next/font/google";
+import { FocusMode } from "@/components/FocusMode";
 import { SignatureBackground } from "@/components/signature-background";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <SignatureBackground />
+        <FocusMode />
         {children}
       </body>
     </html>

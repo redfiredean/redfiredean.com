@@ -527,3 +527,9 @@
   mask-image: radial-gradient(circle, transparent 0.359375px, #000 0.71875px);
 }
 
+/* RED FIRE: no focus ring after a mouse click or tap (FocusMode sets
+   data-pointer); the first key press brings the kit's ring back. Unlayered so
+   it outranks the vendored :focus-visible rule in globals.css's @layer base. */
+html[data-pointer] :focus-visible {
+  outline: none;
+}
