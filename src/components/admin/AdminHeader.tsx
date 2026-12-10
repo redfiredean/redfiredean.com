@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import { logout } from "@/app/admin/actions";
 import { ArrowLeft, ExternalIcon, FlameMark } from "../icons";
 
-const GLASS = "bg-[color-mix(in_oklab,var(--glass-bar)_74%,transparent)] backdrop-blur-[20px] backdrop-saturate-150";
+/* The phone bar's ground, `--glass-bar` (95% opaque), WITHOUT its backdrop blur:
+   the smoke animates underneath, and a blur over it would be recomputed every
+   frame. ScreenSpace never puts a blurred bar over the smoke either. */
+const GLASS = "bg-[var(--glass-bar)]";
 
 export function AdminHeader() {
   return (

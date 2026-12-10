@@ -5,34 +5,6 @@
    from the dials there and nowhere else.
    ============================================================ */
 
-/* Upstream tokens the admin's (older) kit copy predates, taken from
-   screenspace-ai/src/styles/tokens.css as written there. */
-:root {
-  --ground-solid: var(--bg-deep);
-  --home-card: color-mix(in oklab, var(--tint) 4%, var(--bg-deep));
-  --control: var(--surface);
-  --control-edge: var(--edge-strong);
-  --input: #131316;
-  --input-edge: var(--surface-2);
-  --grad-press: linear-gradient(
-    135deg,
-    var(--brand-from),
-    color-mix(in oklab, var(--brand-to) 80%, var(--bg))
-  );
-}
-
-@keyframes word-in {
-  from {
-    opacity: 0;
-    filter: blur(2px);
-  }
-}
-@keyframes rise-in {
-  from {
-    transform: translateY(14px);
-  }
-}
-
 @layer components {
   /* PageFrame's eyebrow (screenspace-admin `page-frame.tsx`). */
   .rf-eyebrow {

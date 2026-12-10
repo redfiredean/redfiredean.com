@@ -57,7 +57,7 @@ export function ActionForm({
   return (
     <form action={formAction} className="space-y-7">
       {children}
-      <div className="border-sep sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t bg-[color-mix(in_oklab,var(--glass-bar)_74%,transparent)] px-4 pt-4 backdrop-blur-[20px] backdrop-saturate-150 safe-bottom sm:mx-0 sm:flex-row sm:items-center sm:rounded-panel sm:border sm:border-edge sm:p-3">
+      <div className="border-sep sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t bg-[var(--glass-bar)] px-4 pt-4 safe-bottom sm:mx-0 sm:flex-row sm:items-center sm:rounded-panel sm:border sm:border-edge sm:p-3">
         <SaveButton>{submitLabel}</SaveButton>
         {extra}
         {flash && (

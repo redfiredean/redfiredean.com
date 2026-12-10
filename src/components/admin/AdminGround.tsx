@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { SmokeBackground } from "../smoke-background";
+import { HomeGround } from "../HomeGround";
 
 /* screenspace-admin's `admin-ground.tsx`: the solid ground, the smoke (wide
    screens only, where there's a pointer to paint it), and the pinhole dot grid
@@ -16,11 +16,5 @@ const subscribe = (cb: () => void) => {
 
 export function AdminGround() {
   const wide = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
-  return (
-    <div aria-hidden="true">
-      <div className="pointer-events-none fixed inset-0 z-[-1] bg-[var(--ground-solid)]" />
-      {wide ? <SmokeBackground touch={false} /> : null}
-      <div className="home-dot-grid" />
-    </div>
-  );
+  return <HomeGround smoke={wide} touch={false} />;
 }

@@ -1,4 +1,4 @@
-/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). Two departures, both marked RED FIRE below: the dye cycles a fire band (magenta → red → orange) instead of the full rainbow, and touch drags paint it too, so phone and iPad visitors see it. */
+/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). One departure, marked RED FIRE below: touch drags paint it too, so phone visitors see it. Mouse behaviour is upstream's, unchanged. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -597,8 +597,7 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     };
 
     // ── Simulation loop. ───────────────────────────────────────────────────
-    let huePhase = Math.random() * Math.PI * 2;
-    let hue = 0;
+    let hue = Math.random();
     let idleTime = 0;
 
     step = (now) => {
@@ -630,9 +629,7 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       if (pointer.moved) {
         pointer.moved = false;
         idleTime = 0;
-        // RED FIRE: sweep a fire band, magenta (0.92) → red → orange (0.09), not the full wheel.
-        huePhase += 0.012;
-        hue = (0.92 + 0.17 * (0.5 + 0.5 * Math.sin(huePhase))) % 1;
+        hue = (hue + 0.01) % 1;
         // The CACHED rect, not `canvas.clientWidth/clientHeight`. Those are
         // layout reads inside a rAF that runs BEFORE layout, so a pending
         // invalidation — a rail expand, say — is flushed synchronously to answer

@@ -1,4 +1,4 @@
-/* RED FIRE: ScreenSpace AI's globals.css, vendored byte-for-byte from screenspace-admin's synced kit (screenspace-ai@8a4140d4). Red Fire's own additions live in red-fire.css, imported at the top. */
+/* RED FIRE: screenspace-ai@5e1aa84b5 src/app/globals.css, byte-for-byte except the red-fire.css import below. */
 @import "tailwindcss" source(none);
 @import "../styles/tokens.css";
 @import "../styles/red-fire.css";
@@ -9,6 +9,8 @@
    class names (the word "block" in a sentence mints a .block utility). src/ is
    the only place app markup lives, so it is the only registered source. */
 @source "../";
+/* The catalog's data files are JSON, not markup, and a token-shaped string in a purpose or path would mint a broken utility. */
+@source not "./styleguide/_catalog";
 
 /* ============================================================
    EVERYTHING BELOW IS IN @layer base — ON PURPOSE.
@@ -35,6 +37,11 @@
 
   html {
     color-scheme: dark;
+    /* The platform's own scrollbar, its thumb on plane 3. Inherited,
+       so it reaches every scroller; a class that draws its own through
+       ::-webkit-scrollbar sets it back to `auto`, which Chrome requires before
+       it will read those pseudo-elements. */
+    scrollbar-color: var(--surface-3) transparent;
   }
 
   body {
@@ -100,21 +107,6 @@
     background: var(--accent-wash-strong);
   }
 
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--edge-strong);
-    border-radius: var(--r-pill);
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--wash-5);
-    background-clip: content-box;
-  }
-
   /* Focus is never removed, only restyled. Radix and native controls both
      route through :focus-visible, so this is the one place it is defined. */
   :focus-visible {
@@ -151,8 +143,11 @@
      Signature background
 
      Layer stack behind the page, back to front: drifting blobs (-3) → the
-     reserved slot for cursor-reactive WebGL smoke (-2, not built) → the masked
-     dot grid (-1) → content. Rendered by <SignatureBackground />.
+     masked dot grid (-1) → content. Rendered by <SignatureBackground />.
+
+     Home paints over all of it with its own stack, at z -1 and ordered by DOM
+     (`launcher-frame.tsx`): the solid ground → the cursor-reactive WebGL smoke
+     (<SmokeBackground />) → `.home-dot-grid`.
 
      The blob sizes are viewport-relative on purpose: the atmosphere should
      scale with the window rather than tile or crop.
@@ -221,7 +216,7 @@
     animation-delay: -4s;
     background: radial-gradient(
       circle,
-      color-mix(in oklab, var(--narrative-from) 25%, transparent),
+      color-mix(in oklab, var(--studio-from) 25%, transparent),
       transparent 65%
     );
   }
@@ -248,6 +243,31 @@
     mask-image: radial-gradient(circle, transparent 0.3125px, #000 0.625px);
     -webkit-mask-size: 9.375px 9.375px;
     mask-size: 9.375px 9.375px;
+  }
+
+  /* Home's dot grid: the same pinhole mask over home's SOLID ground rather
+     than the vignette, so on a still page it matches the ground exactly and
+     no dot shows. Only the smoke beneath shows through the holes,
+     as a shimmering dot field where the cursor has been. */
+  .home-dot-grid {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--ground-solid);
+    -webkit-mask-image: radial-gradient(circle, transparent 0.3125px, #000 0.625px);
+    mask-image: radial-gradient(circle, transparent 0.3125px, #000 0.625px);
+    -webkit-mask-size: 9.375px 9.375px;
+    mask-size: 9.375px 9.375px;
+  }
+
+  /* Home's opaque ground covers the signature background completely, so its
+     blobs would drift under a viewport-sized blur forever with nobody seeing
+     them — and keep the scrim's backdrop blur recomputing while an app is
+     open. Home takes both layers out of the render instead. */
+  body:has(.home-dot-grid) .bg-smoke,
+  body:has(.home-dot-grid) #dot-overlay {
+    display: none;
   }
 
   /* ============================================================
@@ -356,6 +376,7 @@
      ============================================================ */
 
   .note-scroll {
+    scrollbar-color: auto;
     overflow-y: auto;
     padding-right: 12px;
     padding-bottom: 15px;
@@ -389,6 +410,89 @@
     [data-note]:hover .note-scroll {
       scrollbar-color: var(--nc) transparent;
     }
+  }
+
+  /* ============================================================
+     Fixed scrollbar — `.fixed-scroll`
+
+     A pane whose scrollbar must not change width under the pointer. macOS's
+     overlay scrollbar swells when pointed at, and Chrome can leave it swollen
+     after the pointer leaves — a wide slab parked over the pane's edge. A
+     drawn thumb has one width: a 9px gutter holding a 5px thumb (content-box
+     clipping inside a 2px transparent border, as `.note-scroll`), on plane 3
+     at rest and the strong edge under the pointer. The gutter is part of the
+     layout, so the pane's content stops 9px short of its right side.
+     ============================================================ */
+
+  .fixed-scroll {
+    scrollbar-color: auto;
+  }
+  .fixed-scroll::-webkit-scrollbar {
+    width: 9px;
+  }
+  .fixed-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .fixed-scroll::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: var(--r-pill);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  .fixed-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--edge-strong);
+    background-clip: content-box;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .fixed-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: var(--surface-3) transparent;
+    }
+  }
+
+  /* ============================================================
+     Scroll fade — `ScrollFade` / `scrollFade`, `ui/scroll-fade.tsx`.
+
+     A bottom mask on a scroller: opaque down to one fade-length above
+     `--fade-end`, transparent at `--fade-end` and below it. `--fade-end` is
+     the top edge of whatever is pinned over the scroller's foot, so content
+     dissolves into the bar rather than running under it at a hard edge.
+
+     The mask keeps alpha only, so the stops are the `black` and `transparent`
+     keywords — no colour literal. It is static, so reduced motion has nothing
+     to collapse.
+     ============================================================ */
+  .scroll-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      black calc(100% - var(--fade-end, 0px) - var(--fade-len, 48px)),
+      transparent calc(100% - var(--fade-end, 0px))
+    );
+  }
+
+  /* Both ends — `ScrollFade ends="both"`, for a scroller with nothing pinned
+     over it. Each end's band is a registered length (the `@property` rules at
+     the foot of this file) so it eases in and out as the scroller writes
+     `data-fade-head` once scrolled and `data-fade-foot` while more waits below;
+     reduced motion's floor collapses the ease. At rest both bands are 0, a
+     hard stop that fades nothing. */
+  .scroll-fade[data-fade-ends="both"] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--fade-head-len),
+      black calc(100% - var(--fade-end, 0px) - var(--fade-foot-len)),
+      transparent calc(100% - var(--fade-end, 0px))
+    );
+    transition:
+      --fade-head-len 0.2s ease-out,
+      --fade-foot-len 0.2s ease-out;
+  }
+  .scroll-fade[data-fade-ends="both"][data-fade-head] {
+    --fade-head-len: var(--fade-len, 48px);
+  }
+  .scroll-fade[data-fade-ends="both"][data-fade-foot] {
+    --fade-foot-len: var(--fade-len, 48px);
   }
 
   /* ============================================================
@@ -514,12 +618,44 @@
 
   /* The term, in the colour its pill already carries. `--gloss-c` is set inline
      by the layer from the token reference the host handed it, the same route
-     TagPill's `--tag-c` and Grade's `--grade-c` take — so there is no colour
+     TagPill's `--tag-c` and Grade's `--grade-ink` take — so there is no colour
      literal here and nothing for the Tailwind scanner to miss. It falls back to
      the primary text rung, which is what a term with no category colour should
      read as. */
   .tip-bubble-term {
     color: var(--gloss-c, var(--text));
+    font-weight: 700;
+  }
+
+  /* ★ THE STACKED RICH BUBBLE — a term, then a paragraph. ★ An `InfoMark`'s
+     gloss is a whole explanation, not a one-line definition, and run on after
+     the term at 11px it reads as one dense block. The term takes its own line,
+     the gloss is a paragraph under it, and the pair is set a size up with the
+     label's tracking dropped, at a measure wide enough to keep the paragraph
+     to a few lines. */
+  .tip-bubble-stack {
+    font-size: 12.5px;
+    letter-spacing: normal;
+    line-height: 1.5;
+    max-width: 320px;
+    padding: 8px 12px;
+  }
+
+  /* ★ THE FILLED BUBBLE — a destination's name, painted in its own colour. ★
+     For a control that GOES somewhere, the bubble is the place it goes: the
+     shelf's ‹ › name the part a step lands on, in that part's tone. Only the
+     colours and the weight move — size, face, corner and entrance are the
+     plain bubble's. `--tip-fill` is set inline by the layer from the token
+     reference on the host, the same route `--gloss-c` takes; the ink is the
+     wheel's segment ink, the white its tones are drawn to carry, set bold the
+     way the wheel sets a part's name. A fill the white does not sit on — the
+     lens ring's pale plane — names its own ink (`data-tip-ink` → `--tip-ink`).
+     The hairline goes clear rather than away, so the box measures exactly as
+     the plain one does. */
+  .tip-bubble-fill {
+    background: var(--tip-fill);
+    border-color: transparent;
+    color: var(--tip-ink, var(--wheel-core-ink));
     font-weight: 700;
   }
 
@@ -574,6 +710,49 @@
     }
   }
 
+  /* The popover's spring entrance (`PopoverContent entrance="spring"`): the
+     MOVE half only. It rides `--spring` while `fade-in` carries the opacity on
+     a duration — the tooltip bubble's two-animation split, for the same
+     reason: one shorthand gives every property in a keyframe one timing. The
+     exit is `fade-out`, opacity alone. */
+  @keyframes popover-rise {
+    from {
+      transform: translateY(4px) scale(0.96);
+    }
+  }
+
+  /* The dashboard's first-paint rise (`riseInCss` in lib/motion.ts) — the
+     move half; `fade-in` carries the opacity beside it. On `transform`, so it
+     never fights the `translate` the ask dock's seat glides on. */
+  @keyframes rise-in {
+    from {
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* A control scaling up from nothing as it appears — the insert line's "+".
+     On the `scale` property, so it stacks on a `translate` the control is
+     placed with. */
+  @keyframes scale-in {
+    from {
+      scale: 0;
+    }
+  }
+
+  /* A small mark landing on a picture — a picture pin, the out-of-date mark.
+     The move half again; `fade-in` carries the opacity beside it. */
+  @keyframes mark-pop {
+    from {
+      transform: scale(0.5);
+    }
+  }
+
   /* The plain opacity reveal. Used by LoadingState, where the whole point is
      the DELAY in front of it: a read that lands inside the delay never paints a
      spinner at all, so a fast surface simply appears. The reduced-motion floor
@@ -599,6 +778,21 @@
   @keyframes type-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /* A streamed answer's word arriving — `ui/reveal-words.tsx`, which sets each
+     span's delay from the word's recorded reveal time. A real fade where the
+     typewriter has none: a word lands in a reading column the eye is already
+     following, and a hard cut per word flickers. The blur is the house enter's
+     softening; there is no rise, because a transform does not apply to an
+     inline span and making every word inline-block would change how the
+     paragraph breaks. Runs on `--spring` with fill `both`, so a word holds
+     invisible through its delay and stays settled after. */
+  @keyframes word-in {
+    from {
+      opacity: 0;
+      filter: blur(2px);
     }
   }
 
@@ -629,6 +823,54 @@
     from {
       opacity: 0;
       transform: scale(0.6);
+    }
+  }
+
+  /* The ask bar's chat button coming back as the assistant window folds onto
+     the bar — a pop with a bounce, past full size and back. A keyframe because
+     neither spring carries this much overshoot, and the button is only ever
+     shown, never moved. On `scale`, so it composes with the button's own
+     press nudge on `translate`. */
+  @keyframes ask-lead-pop {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+    }
+    50% {
+      opacity: 1;
+      scale: 1.12;
+    }
+    72% {
+      scale: 0.96;
+    }
+    100% {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* The ask composer's text while the window builds out of the bar or folds
+     back onto it: hidden the moment the move starts — a fade out still showed
+     it rewrapping — then back partway through, once the field's line has
+     changed and its height is on its way, rather than only after the window
+     rests. Two names so a fold that takes over a build restarts the curve. */
+  @keyframes ask-text-rise {
+    0%,
+    40% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ask-text-fold {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
     }
   }
 
@@ -665,6 +907,31 @@
       opacity: 0;
       transform: scale(0.96);
     }
+  }
+
+  /* The bloom entrance's two halves, so a tile can fade on its own delay while
+     its ring settles as one. */
+  @keyframes wheel-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes wheel-settle {
+    from {
+      transform: scale(0.97);
+    }
+  }
+
+  /* A wheel segment's focus ring, drawn on the wedge rather than around it.
+     The house `:focus-visible` outline would box the segment's rectangular
+     bounds, so the segment drops it and its seam stroke turns accent instead.
+     It keys off focus alone — never the wheel's hover state, which the pointer
+     and a controlling caller both overwrite, and which a selected segment
+     already wears at rest. */
+  [data-wheel-seg]:focus-visible > :first-child {
+    stroke: var(--accent);
+    stroke-width: 2px;
   }
 
   /* ============================================================
@@ -756,6 +1023,84 @@
     }
   }
 
+  /* The ring breathing off a dot that is happening now — the story Sky is
+     asking. A copy of the dot grows and fades; the dot itself stays put. */
+  @keyframes dot-ask {
+    from {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    to {
+      transform: scale(2.75);
+      opacity: 0;
+    }
+  }
+
+  /* The Working row's dot: a solid core breathing while two faded copies
+     ripple out of it, half a period apart so the outward travel never gaps.
+     CSS rather than Motion because the row re-renders every second to move its
+     timer, and a JS loop recommitted on each render painted its resting frame
+     between — the glitch. Here a ripple rests at `opacity: 0` and no keyframe
+     passes 0.35, so no frame can show a bare disc. Laid out at its widest and
+     scaled down to the core to start: growing past scale 1 makes Chromium
+     re-rasterise the layer partway through. */
+  @keyframes pulse-ripple {
+    0% {
+      transform: scale(0.4286);
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.35;
+    }
+    70% {
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  /* The whole mark swells as each ripple launches. Transform only, so the word
+     beside it never moves; the untransformed state is the small end, so a
+     dropped frame reads as rest rather than a jump. */
+  @keyframes pulse-breath {
+    0%,
+    100% {
+      transform: scale(1.3);
+    }
+    50% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes pulse-core {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  .pulse-dot {
+    animation: pulse-breath 1800ms ease-in-out infinite;
+  }
+
+  .pulse-dot-ripple {
+    opacity: 0;
+    animation: pulse-ripple 1800ms ease-out infinite both;
+  }
+
+  .pulse-dot-ripple-late {
+    animation-delay: 900ms;
+  }
+
+  .pulse-dot-core {
+    animation: pulse-core 1800ms ease-in-out infinite;
+  }
+
   /* ============================================================
      Reduced motion
 
@@ -781,4 +1126,17 @@
       animation: none !important;
     }
   }
+}
+
+/* The both-ends scroll fade's two bands, registered so a transition can ease a
+   length inside a gradient. Outside the layer: a registration is global. */
+@property --fade-head-len {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-foot-len {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }

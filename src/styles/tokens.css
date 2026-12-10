@@ -1,4 +1,4 @@
-/* RED FIRE: vendored from screenspace-admin's synced kit; ONLY the accent dials (--accent-l/c/h) and the brand pair (--brand-from/--brand-to) are changed, purple → fire red. Originally VENDORED from screenspace-ai@8a4140d4 – do not edit here. Change it upstream, then run `pnpm kit:sync`. */
+/* RED FIRE: screenspace-ai@5e1aa84b5 src/styles/tokens.css, byte-for-byte except the accent dials (--accent-l/c/h) and the brand pair (--brand-from/--brand-to): purple → fire red. */
 /* ============================================================
    ScreenSpace — Graphite, a soft-contrast dark system
 
@@ -36,6 +36,11 @@
   --c: 0.005;
   --h-text: 275;
   --c-text: 0.004;
+  /* The two quiet rungs (muted, faint) lean a hair cooler than the top two:
+     at their lightness a near-neutral grey reads faintly warm, and a touch of
+     blue keeps them in the ladder's cast. Very slight — a nudge, not a tint. */
+  --h-text-cool: 262;
+  --c-text-cool: 0.012;
 
   /* Plane ladder, in OKLCH lightness (perceptually even steps). Elevation
      is expressed as lightness — the dark-mode equivalent of a shadow,
@@ -58,15 +63,15 @@
      rung at once, so fills can be leaned on instead of lines with one
      number. */
   --tint: #fff;
+  /* The cool overlay the middle rungs (`--wash-3`, `--wash-4`) lift with — a
+     white nudged a hair toward blue. */
+  --tint-cool: oklch(0.9 0.06 258);
   --wash-k: 1;
 
-  /* Structure channel alphas — the three separation techniques. */
-  --edge-a: 7%; /* container boundary */
-  --edge-strong-a: 13%; /* boundary on hover / open */
-  --edge-faint-a: 4.5%; /* grouping boundary (rail wells) */
-  --sep-a: 5.5%; /* divider hairline */
-  --sep-faint-a: 3.5%; /* quiet divider */
-  --track-a: 9%; /* progress / scrub track fill */
+  /* The one structure alpha the wash ladder does not carry: the hue tile
+     computes its ring's lift from it. The lines themselves read the ladder
+     (see Structure below). */
+  --edge-lit-a: 12%; /* the hue tile's ring, lifted off `--wash-5` */
 
   /* Chrome accent — the UI tint. Brand identity (--brand-from / --brand-to,
      the logo and CTA gradient) is a separate, exact pair further down. */
@@ -91,6 +96,12 @@
   /* ---- Planes ---- */
   --bg: oklch(var(--l-bg) var(--c) var(--h));
   --bg-deep: oklch(calc(var(--l-bg) - 0.035) var(--c) var(--h));
+  /* Solid ground for home — the deep plane, with no wash, blobs or dot grid. */
+  --ground-solid: var(--bg-deep);
+  /* The open app's panel — the page ground, a rung above home's. */
+  --app-ground: var(--bg);
+  /* Home's app cards — one step of tint off the deep plane. */
+  --home-card: color-mix(in oklab, var(--tint) 4%, var(--bg-deep));
   --surface: oklch(var(--l-s1) var(--c) var(--h));
   /* ★ PLANE 2 IS A RUNG OFF THE LADDER, AND IT IS OPAQUE. ★ `--l-s2` names
      itself "plane 2 — nested blocks, menus" thirty lines up, and this is the
@@ -121,18 +132,45 @@
      next to it without claiming the next full rung and reading as a menu. */
   --surface-raised: oklch(calc(var(--l-s1) + 0.017) var(--c) var(--h));
   /* The well is pinned flat rather than read off the ladder. */
-  --field: #121215;
-  --tooltip-bg: oklch(calc(var(--l-s2) + 0.01) var(--c) var(--h));
-  /* The menu plane — plane 2 under the name the attached panel asks for.
-     `theme.css:745` writes `.dd-menu { background: var(--surface-2) }` and this
-     is that line, kept as its own token because `Menu` and `Dropdown` name a
-     material rather than a rung. It ALIASES rather than restating
-     `oklch(var(--l-s2) …)`, because two independent spellings of one rung is
-     how the ladder acquires a menu that is a shade off every other plane 2 on
-     screen and nothing to point at. Opaque is the point: a menu is drawn over
-     arbitrary content, so a translucent one reads as a smear of whatever it
-     covers rather than as a layer above it. Do not mix it back down. */
-  --menu-bg: var(--surface-2);
+  --field: #161619;
+  /* A sheet laid over a surface's content — the vignette pop-up's Settings
+     panel. It is the surface it stands on, so the copy it covers fades into
+     it under `--shadow-sheet` (cast up in this same tone) rather than meeting
+     an edge. Named apart from `--surface` because that shadow mixes it. */
+  --sheet: var(--surface);
+  /* What a person types into or picks from — `Input`, `Textarea`, a `Select`
+     trigger. A shade under the well, so a form control sinks a touch deeper
+     into its panel than the other wells do. */
+  --input: #131316;
+  /* Its hairline at rest; focus and a refusal recolour it. */
+  --input-edge: var(--surface-2);
+  /* ★ THE CONTROL PLANES — what a pill, a rail, a trigger or a square is
+     painted from. ★ Two materials, each a fill and a hairline: the SOLID one
+     `secondary` controls wear (plane 1 on the strong hairline) and the WASH one
+     a rail and the controls standing in it wear (`--wash-2` on the plain
+     hairline). They default to exactly those rungs, so nothing changes until a
+     scope repaints them — see `[data-control-plane]` below the dials. */
+  --control: var(--surface);
+  --control-edge: var(--edge-strong);
+  --control-wash: var(--wash-2);
+  --control-wash-edge: var(--edge);
+  /* The wash plane under the pointer — a rung up the wash ladder by default. */
+  --control-wash-hover: var(--wash-3);
+  --tooltip-bg: var(--surface-2);
+  /* The menu plane — plane 2's lightness, leaned cool. `Menu`, `Dropdown` and
+     the panels that float over a surface name a material rather than a rung,
+     and at plane 2's lightness the neutral family reads faintly warm on a
+     layer drawn over other content — so this one leans halfway from the
+     neutral hue `--h` toward the cool hue the quiet text rungs use
+     (`--h-text-cool`), at 1.4x the neutral chroma `--c`. Every number is read
+     off the dials, so moving one moves the menu with the rest of the palette.
+     Lightness still reads `--l-s2`, so it stays level with every other plane 2
+     on screen. Opaque is the point: a menu is drawn over arbitrary content, so
+     a translucent one reads as a smear of whatever it covers rather than as a
+     layer above it. */
+  --menu-bg: oklch(
+    var(--l-s2) calc(var(--c) * 1.4) calc((var(--h) + var(--h-text-cool)) / 2)
+  );
 
   /* Dot-grid gradient: lifted centre, deeper edge, both anchored to the
      ground so the vignette scales with the skin. */
@@ -152,11 +190,6 @@
   );
 
   /* ---- Overlay rungs ---- */
-  --wash-1: color-mix(
-    in oklab,
-    var(--tint) calc(1.6% * var(--wash-k)),
-    transparent
-  );
   --wash-2: color-mix(
     in oklab,
     var(--tint) calc(3.2% * var(--wash-k)),
@@ -164,25 +197,29 @@
   );
   --wash-3: color-mix(
     in oklab,
-    var(--tint) calc(5.5% * var(--wash-k)),
+    var(--tint-cool) calc(5.5% * var(--wash-k)),
     transparent
   );
-  --wash-4: color-mix(in oklab, var(--tint) calc(8% * var(--wash-k)), transparent);
+  --wash-4: color-mix(in oklab, var(--tint-cool) calc(8% * var(--wash-k)), transparent);
   --wash-5: color-mix(in oklab, var(--tint) calc(12% * var(--wash-k)), transparent);
 
-  /* ---- Structure ---- */
-  --edge: color-mix(in oklab, var(--tint) var(--edge-a), transparent);
-  --edge-strong: color-mix(in oklab, var(--tint) var(--edge-strong-a), transparent);
-  --edge-faint: color-mix(in oklab, var(--tint) var(--edge-faint-a), transparent);
-  --sep: color-mix(in oklab, var(--tint) var(--sep-a), transparent);
-  --sep-faint: color-mix(in oklab, var(--tint) var(--sep-faint-a), transparent);
-  --track: color-mix(in oklab, var(--tint) var(--track-a), transparent);
+  /* ---- Structure ----
+     ★ A LINE IS A RUNG OF THE WASH LADDER. ★ A border and a fill at one
+     strength are one shade, so every boundary reads a wash rung rather than
+     carrying an alpha of its own — four strengths in the whole app, never a
+     line a hair off the plate beside it. */
+  --edge: var(--wash-4);
+  --edge-strong: var(--wash-5);
+  --edge-faint: var(--wash-3);
+  --sep: var(--wash-3);
+  --sep-faint: var(--wash-2);
+  --track: var(--wash-4);
 
   /* ---- Text ramp ---- */
   --text: oklch(var(--l-t1) var(--c-text) var(--h-text));
   --text-dim: oklch(var(--l-t2) var(--c-text) var(--h-text));
-  --text-muted: oklch(var(--l-t3) var(--c-text) var(--h-text));
-  --text-faint: oklch(var(--l-t4) var(--c-text) var(--h-text));
+  --text-muted: oklch(var(--l-t3) var(--c-text-cool) var(--h-text-cool));
+  --text-faint: oklch(var(--l-t4) var(--c-text-cool) var(--h-text-cool));
 
   /* ---- Brand + accents ---- */
   --accent: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
@@ -199,6 +236,27 @@
   --brand-to: #e3192f;
   --grad-primary: linear-gradient(135deg, var(--accent-deep), var(--accent-mid));
   --grad-brand: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  /* The press's ramp — a primary button, a selected pill tab. The company's two
+     stops, the far one sunk a fifth toward the ground, so the fall reads the
+     way the chat disc's does (`--grad-fmt-markup`). The brand stops stay
+     exact; only this surface deepens. */
+  --grad-press: linear-gradient(
+    135deg,
+    var(--brand-from),
+    color-mix(in oklab, var(--brand-to) 80%, var(--bg))
+  );
+  /* World Studio's vignette labels — the press ramp with its far stop pulled
+     halfway back toward the near one, so a small pill over a render reads as
+     one colour rather than as a fall. */
+  --grad-label: linear-gradient(
+    135deg,
+    var(--brand-from),
+    color-mix(
+      in oklab,
+      color-mix(in oklab, var(--brand-to) 80%, var(--bg)) 50%,
+      var(--brand-from)
+    )
+  );
 
   /* Accent derivatives used as fills, so an accent change propagates instead
      of leaving stale purple behind. The line is the exception: a transparent
@@ -208,9 +266,18 @@
   --accent-wash-strong: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-line: var(--brand-from);
 
+  /* A picked answer — a draft, a reading — is a solid card with no ring, so the
+     fill alone says it is picked: --accent-pick, the accent's hue sunk toward
+     #964CD7. --pick-fill is the strength a typed own-words card mixes its tone
+     at, at the element, so a re-hued tone follows it. */
+  --accent-pick: oklch(
+    calc(var(--accent-l) - 0.18) calc(var(--accent-c) + 0.03) var(--accent-h)
+  );
+  --pick-fill: 28%;
+
   /* Page atmosphere wash — declared after --accent-deep, which it reads. */
   --page-wash-a: color-mix(in oklab, var(--accent-deep) 20%, transparent);
-  --page-wash-b: color-mix(in oklab, var(--accent-deep) 16%, transparent);
+  --page-wash-b: var(--page-wash-a);
 
   /* ---- Status (hue held, chroma dialled by --status-c-k) ---- */
   --success: oklch(0.83 calc(0.17 * var(--status-c-k)) 150);
@@ -220,42 +287,69 @@
   --info: oklch(0.75 calc(0.14 * var(--status-c-k)) 255);
   --amber: oklch(0.82 calc(0.15 * var(--status-c-k)) 80);
 
+  /* A wait's progress — `ProgressRing`'s drawn round: the primary text rung,
+     so the round reads as the label's own ink, bright over its grey track. */
+  --progress-fill: var(--text);
+
   /* ---- Vocabulary hues ----
 
-     THREE HUES THAT ARE NOT STATUSES, built to the status recipe so they move
-     with it. They exist because the retrieval-tag vocabulary is SEVEN closed
-     values (`src/lib/memory/tags.ts`) and the status ramp offers four usable
-     tints — accent, info, warning, success. Spending four colours across seven
-     meanings makes the colour stop meaning anything: two tags sharing a tint
-     read as the same tag at 7px, which is the size the row actually draws them
-     at. So the ramp is completed rather than recycled.
+     FOUR HUES THAT ARE NOT STATUSES, built to the status recipe so they move
+     with it. They exist because two closed vocabularies need more colours than
+     the status ramp offers. The retrieval-tag vocabulary is SEVEN values
+     (`src/lib/memory/tags.ts`) and the ramp has four usable tints — accent,
+     info, warning, success. Spending four colours across seven meanings makes
+     the colour stop meaning anything: two tags sharing a tint read as the same
+     tag at 7px, which is the size the row actually draws them at. So the ramp
+     is completed rather than recycled — violet, rose and cyan.
+
+     The source-subject vocabulary is SIX (`subjectPresentation`, Extract's
+     `source-labels.ts`), and its first five spend accent, danger, success,
+     info and warning. The sixth, prospect, is owed a tint that no subject and
+     no tag already wears, and there was none left: violet was the free-looking
+     one, and it already means the `process` tag and Extract's Vision method
+     mark. So azure is minted for it.
 
      Same construction as the four above — a fixed lightness, a chroma scaled by
      --status-c-k, one hue — so the whole set answers to one knob and nothing
      here is a hand-picked colour sitting outside the system.
 
      THE HUES ARE CHOSEN FOR SEPARATION, NOT FOR TASTE. The occupied hues are
-     22 (danger), 60 (warning), 80 (amber), 96 (track-yellow), 128 (grade-b),
-     150 (success), 180 (scout-teal), 255 (info) and 305 (accent), and both
+     22 (danger), 60 (warning), 80 (amber), 96 (track-yellow), 150 (success), 180 (scout-teal), 255 (info) and 305 (accent), and both
      ends of the purple stretch are already taken — so violet has 255 and 305
      as neighbours and gets a SECOND axis to separate on: it sits at L 0.68
      against accent's 0.755, which is what keeps a deep violet from reading as
      a dim accent. Rose sits below danger's red at 350, and cyan between
      success and info at 205, a full 25° off scout-teal.
 
-     All three are inside sRGB at these chromas — verified rather than assumed,
+     Azure takes 230, the centre of the widest stretch still free (cyan's 205
+     to info's 255), so it sits the same full 25° off each. It takes violet's
+     second axis too, dropping to L 0.68 against info's 0.75 and cyan's 0.81,
+     because 25° among the blues is a smaller step to the eye than it is on
+     paper, and info is `market` — the pill that sits beside prospect's in the
+     same column. Measured in OKLab, its nearest neighbours are info at 0.089
+     and scout-teal at 0.095: level with violet against accent (0.097), the
+     tightest pair this set already carries. The magenta stretch between 305
+     and 350 is nearly as wide, and was ruled out because it would put
+     prospect a hue-step off accent, which is `client`: the one reading
+     prospect must never be mistaken for.
+
+     All four are inside sRGB at these chromas — verified rather than assumed,
      because the purple region clips early: accent itself is out of gamut and
-     is gamut-mapped by the browser, and a fourth colour landing on the same
-     clipped edge would arrive at a hue nobody chose. */
+     is gamut-mapped by the browser, and a colour landing on the same clipped
+     edge would arrive at a hue nobody chose. The blues clip early too, from
+     the other side: at L 0.68 the red channel runs out, and hue 225 sits on
+     that edge exactly. So azure is held at 230, with 0.13 of chroma, which
+     keeps it inside even with the chroma dial turned fully up. */
   --violet: oklch(0.68 calc(0.19 * var(--status-c-k)) 285);
   --rose: oklch(0.79 calc(0.15 * var(--status-c-k)) 350);
   --cyan: oklch(0.81 calc(0.13 * var(--status-c-k)) 205);
+  --azure: oklch(0.68 calc(0.13 * var(--status-c-k)) 230);
 
   /* Sanctioned one-off, ported from the authored theme.css alongside the two
      below. Not a status: it is the track identity of Capture's Marketing arc,
      which needs a fifth dot that is not one of the four status tints the other
-     four tracks already spend. Yellow sits between warning's 60 and grade-b's
-     128 at a lightness above both, so the five dots separate at the 7px the
+     four tracks already spend. Yellow sits between warning's 60 and success's
+     150 at a lightness above both, so the five dots separate at the 7px the
      subtab bar actually draws them at. Same chroma knob as the rest. */
   --track-yellow: oklch(0.86 calc(0.17 * var(--status-c-k)) 96);
 
@@ -265,10 +359,19 @@
      --success for its sixth colour stops reading as a ramp. */
   --scout-teal: oklch(0.68 calc(0.11 * var(--status-c-k)) 180);
 
-  /* The grade ramp needs a rung between "good" and "excellent". Green already
-     means A, so B takes the lime a hue-step off it — close enough to read as
-     the same family, far enough that A and B are not the same chip. */
-  --grade-b: oklch(0.85 calc(0.19 * var(--status-c-k)) 128);
+  /* ---- The grade ramp, A–F ----
+
+     ★ THREE RUNGS OF ITS OWN BETWEEN TWO STATUS TINTS. ★ A grade walks green
+     → amber → orange → red-orange → red, so the colour says the grade before
+     the letter is read. A is --success (150) and F is --danger (22): the best
+     grade and a success are the same green, a failing grade and a failure the
+     same red. B is amber at 85 — "good, not best", on the warm side of the
+     ramp rather than a lime a hue-step off A — and C and D step down from it
+     at 55 and 38. D separates from F on lightness as well as hue, so the two
+     reds a row apart never read as one grade. */
+  --grade-b: oklch(0.84 calc(0.17 * var(--status-c-k)) 85);
+  --grade-c: var(--warning);
+  --grade-d: oklch(0.77 calc(0.14 * var(--status-c-k)) 38);
 
   /* ---- Platform staff ----
 
@@ -317,13 +420,31 @@
   --staff-line: color-mix(in oklab, var(--staff) 55%, transparent);
   --staff-wash: color-mix(in oklab, var(--staff) 7%, var(--wash-2));
 
+  /* ---- Selection ----
+
+     ★ WHAT THE ASSISTANT IS ON — a part of Narrative picked into the chat. ★
+     It is worn by the composer's selection pill and nothing else yet: the one
+     place a founder reads which part their next message, or their edit, is
+     about.
+
+     ★ DERIVED FROM THE PURPLE FAMILY, NOT A NEW HUE. ★ An even oklab mix of
+     --accent (305) and --violet (285) lands near 295 — purple, so it reads as
+     the assistant's own, yet a step off accent, which is `client`, and off
+     violet, which is the `process` tag. Both parents are dialled, so the accent
+     dial and --status-c-k carry it; nothing here is held exact.
+
+     The wash is the tinted-pill formula's fill — 12% over `transparent` — so
+     the pill tints whatever field it sits in rather than painting a plane of its
+     own. Its hairline is the formula's pressable-chip rung, 45%, mixed inline
+     where the pill draws it. */
+  --selection: color-mix(in oklab, var(--accent) 50%, var(--violet));
+  --selection-wash: var(--accent-wash);
+
   /* ---- Layer identity gradients — founder-validated, held exact ---- */
   --memory-from: #c96bff;
   --memory-to: #a94dff;
-  --intelligence-from: #ff9f45;
+  --intelligence-from: var(--warning);
   --intelligence-to: #ff4d4d;
-  --narrative-from: #2dd4bf;
-  --narrative-to: #34d399;
   --studio-from: #38bdf8;
   --studio-to: #6366f1;
   --layer-memory: linear-gradient(135deg, var(--memory-from), var(--memory-to));
@@ -331,11 +452,6 @@
     135deg,
     var(--intelligence-from),
     var(--intelligence-to)
-  );
-  --layer-narrative: linear-gradient(
-    135deg,
-    var(--narrative-from),
-    var(--narrative-to)
   );
   --layer-studio: linear-gradient(135deg, var(--studio-from), var(--studio-to));
 
@@ -376,24 +492,24 @@
      they cannot drift. That is what --fmt-*-from is exposed for. */
   --fmt-pdf-from: #ff7a6b;
   --fmt-pdf-to: #f0323c;
-  --fmt-doc-from: #6ea8f8;
+  --fmt-doc-from: var(--fmt-url-from);
   --fmt-doc-to: #3b6ef5;
-  --fmt-slides-from: #ffa15a;
+  --fmt-slides-from: var(--warning);
   --fmt-slides-to: #f4653c;
   --fmt-sheet-from: #6fe3ad;
   --fmt-sheet-to: #22b981;
   --fmt-markdown-from: #ffd15c;
   --fmt-markdown-to: #f5a623;
-  --fmt-markup-from: #a78bff;
+  --fmt-markup-from: var(--selection);
   --fmt-markup-to: #6d4aff;
-  --fmt-image-from: #ff8ecb;
+  --fmt-image-from: var(--rose);
   --fmt-image-to: #f0479b;
   --fmt-url-from: #5aa9f7;
   --fmt-url-to: #6f6ef0;
   --fmt-capture-from: #c96bff;
   --fmt-capture-to: #a94dff;
-  --fmt-scout-from: #ffa257;
-  --fmt-scout-to: #f4603f;
+  --fmt-scout-from: var(--warning);
+  --fmt-scout-to: var(--fmt-slides-to);
   /* The two rows with no format to name. Still a gradient, so an unnamed row
      is the same OBJECT as a named one — just the one drawn in slate. */
   --fmt-plain-from: #9aa2b5;
@@ -478,6 +594,9 @@
   );
   /* The one spring-ish bezier: overlays, menus, boxes rising. */
   --ease-rise: cubic-bezier(0.16, 1, 0.3, 1);
+  /* The dashboard's tab slide and the /start hand-off — a symmetric in-out,
+     mirrored as GLIDE_EASE in lib/motion.ts (ADR-0095). */
+  --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
   /* Micro-interactions. Every interactive element, no exceptions. */
   --dur-micro: 0.15s;
 
@@ -498,14 +617,23 @@
   --shadow-menu: 0 10px 30px rgb(0 0 0 / calc(0.55 * var(--shadow-k)));
   --shadow-card: 0 20px 60px rgb(0 0 0 / calc(0.5 * var(--shadow-k)));
   --shadow-modal: 0 24px 70px rgb(0 0 0 / calc(0.6 * var(--shadow-k)));
-  --shadow-board: 0 28px 80px rgb(0 0 0 / calc(0.45 * var(--shadow-k)));
-  /* The launch tile's lift. Tighter than --shadow-card: the tile is a 104px
-     square that lifts 2px, and a card-sized blur under something that small
-     and that close to the ground reads as smear rather than elevation.
-     design/css/theme.css:848 writes it as a raw rgba(0,0,0,0.5),
-     stepping off its own ladder the same way .rail-layer writes 9px against
-     --r-btn-lg: 10px; putting it back on --shadow-k is what makes it a rung. */
-  --shadow-tile: 0 18px 44px rgb(0 0 0 / calc(0.5 * var(--shadow-k)));
+  /* A control laid ON a picture — a frame's pin and setting
+     disc. Tighter and darker than the menu's lift, in the ground's own deep
+     tone, so it still reads over a bright window where a wide soft drop
+     spreads to nothing. */
+  --shadow-picture: 0 7px 20px color-mix(in oklab, var(--bg-deep) 70%, transparent);
+  /* A tag pinned to a picture — World Studio's vignette labels. A short,
+     close drop down and to the right, so the pill sits just proud of the
+     render rather than floating over it. */
+  --shadow-label: 1px 1.5px 4px rgb(0 0 0 / calc(0.4 * var(--shadow-k)));
+  /* A sheet risen over a surface's content — cast UP, in the sheet's own
+     tone, so the copy it covers fades into it instead of meeting an edge. */
+  --shadow-sheet: 0 -8px 5px color-mix(in oklab, var(--sheet) 50%, transparent);
+  /* The story editor's stage — a framed board laid flush on the app ground.
+     A hairline already draws its edge, so this only seats it: a close, faint
+     drop down and to the right, at a fixed 5% rather than on --shadow-k,
+     because at that strength any further turn-down is no shadow at all. */
+  --shadow-stage: 1px 1px 3px rgb(0 0 0 / 0.05);
   --glow-primary: 0 4px 14px
     color-mix(in oklab, var(--accent-deep) 35%, transparent);
   --glow-primary-hover: 0 6px 20px
@@ -541,6 +669,16 @@
      legibility over an image nobody chose. The shared dial is what keeps the
      card's dim and the modal's dim moving together; the number is not. */
   --cover-scrim: rgb(0 0 0 / calc(0.75 * var(--shadow-k)));
+  /* The cover that carries a name AND a two-line description sinks into the page
+     instead of dimming: the ramp holds the picture clear to 45%, reaches the deep
+     ground at 73% by 80%, and lands on it solid at the foot — so the copy sits on
+     the page's own ground, not on a grey wash over a bright render. The shadow
+     lifts the name and its line off whatever the picture puts behind them. */
+  --cover-fade-mid: color-mix(in oklab, var(--bg-deep) 73%, transparent);
+  --cover-text-shadow:
+    1px 1px 0 color-mix(in oklab, var(--bg-deep) 30%, transparent),
+    0 1px 5px color-mix(in oklab, var(--bg-deep) 70%, transparent),
+    0 2px 20px var(--bg-deep);
   /* ★ THE THIRD SCRIM, AND IT IS A DIFFERENT JOB FROM THE OTHER TWO. ★ A
      build in flight dims the World Studio board to make it view-only, and the
      design's number for that is a LIGHT one — the prototype writes it as
@@ -591,6 +729,49 @@
      it `--rail-w`. */
   --rail-w: 65px;
 
+  /* ---- The rail's dashboard tabs ----
+
+     One hue per tab, worn by its `HueTile` in the rail — tinted at rest, lit to
+     full strength while the tab shows — and by the page's own head, its
+     eyebrow and accent word. Distinct at a glance, so the column
+     reads as places rather than buttons — Memory and Research excepted, which
+     share a hue on purpose. Each points at a hue the
+     system already authors rather than minting a seventh palette. */
+  /* The chat disc's violet — the midpoint of `--grad-fmt-markup`, which the
+     tile's own ramp then falls across the way the disc does. */
+  --rail-tab-welcome: color-mix(in oklab, var(--fmt-markup-from), var(--fmt-markup-to));
+  /* Memory wears Research's teal, by choice: the two read as one family. */
+  --rail-tab-memory: var(--act-4);
+  --rail-tab-research: var(--act-4);
+  --rail-tab-radar: var(--intelligence-from);
+  --rail-tab-narrative: var(--act-2);
+  /* Story wears the wheel's core magenta. */
+  --rail-tab-story: var(--wheel-core);
+  --rail-tab-content: var(--act-3);
+  /* Memory's family, told apart. Extract wears Memory's teal itself; Capture
+     steps toward green and Research toward cyan — one hue stop either side at
+     the same lightness and chroma, so the three read as one category and still
+     part at a glance in a list of app dots. */
+  --memory-capture: oklch(0.715 0.13 163);
+  --memory-research: oklch(0.7 0.115 203);
+
+  /* ---- The ask bar's foot ----
+
+     The band a page keeps clear at its foot for an ask bar seated there: the
+     bar's 24px offset from the viewport floor, the 54px bar itself, and a 20px
+     gap — the frame's own inset, so the bar keeps the frame's margin. Read
+     where a surface must not run under a bar it does not own — an app frame's
+     foot stops at it only while its slot renders a bar. The dashboard's own
+     foot is a separate value set on its stage and is not this one. The inset
+     is the seat's own offset, so the seat and the band read one number. */
+  --ask-dock-inset: 24px;
+  --ask-dock-foot: calc(var(--ask-dock-inset) + 54px + 20px);
+  /* The band the seated ask dock holds at the foot of the dashboard stage,
+     which an above-dock dialog centres above. The dock overwrites this on the
+     html element while it is seated and removes it on unmount; with no dock,
+     nothing is held and the dialog centres in the whole viewport. */
+  --dock-clearance: 0px;
+
   /* ---- The z-order ladder ----
 
      ONE ladder for every layer that covers the page, because the layers that
@@ -604,28 +785,45 @@
 
      Low to high:
 
+       stage-panel  the dashboard's active tab panel. The three stage rungs sit
+       stage-flight in the root context under the rail: the Memory ⇄ Narrative
+       stage-dock   dot flight draws over the panels and under the ask dock at
+                   rest, so the dots never cross the bar.
        rail        the fixed nav, --rail-w wide. Page chrome, under everything
                    that covers the page.
-       app-widget  the assistant widget and its panel, OUTSIDE an app frame —
-                   which is most of a session, since `/` and `/settings` carry
-                   no frame at all. A companion that must clear page chrome and
-                   must not cover an app frame sits exactly here. This rung is
-                   the one the widget can read for itself; app-slot below is
-                   applied FOR it by whatever frame is hosting it, and so holds
+       app-widget  the assistant window and the ask-bar flight, OUTSIDE an
+                   app frame — which is most of a session, since `/` and
+                   `/settings` carry no frame at all. A companion that must
+                   clear page chrome and must not cover an app frame sits
+                   exactly here. This rung is the one the window and the
+                   flight can read for themselves; app-slot below is applied
+                   FOR them by whatever frame is hosting them, and so holds
                    only while a frame exists.
        app-overlay a full-viewport app frame. The design's own rung
                    (design/css/theme.css, `.app-frame`).
-       app-slot    the frame's viewport companion — the assistant widget. It
-                   is a SIBLING of the app surface inside the frame's own
-                   content root, so this rung orders it against that surface;
-                   sitting between the frame and a dialog is also the truth
-                   globally, since a modal opened from inside the app must
-                   cover it. The widget's own app-widget rung is scoped
-                   harmlessly inside the stacking context this one opens.
+       app-slot    the frame's viewport companion — its ask bar and the
+                   assistant window. It is a SIBLING of the app surface inside
+                   the frame's own content root, so this rung orders it
+                   against that surface; sitting between the frame and a
+                   dialog is also the truth globally, since a modal opened
+                   from inside the app must cover it. The window's and the
+                   flight's own app-widget rung is scoped harmlessly inside
+                   the stacking context this one opens.
+                   The frame's floated close header reads it too, inside the
+                   frame's own stacking context, to stay above the app body.
        dialog      a modal, INCLUDING one opened from inside an app frame.
                    That is the whole reason it outranks the frame rather than
                    tying with it: at equal rungs the two stack by DOM order and
                    the dialog lands behind the app that opened it.
+       dock-raised the dashboard's ask dock and the assistant window, but ONLY
+                   while an above-dock dialog is open. That dialog is
+                   non-modal and draws its own scrim on the dialog rung, and
+                   the dock has to stay pressable and typeable over that scrim,
+                   so both lift here for as long as it is open and drop back to
+                   their own rungs when it closes. A named rung rather than one
+                   computed off the dialog's, because a computed layer is one
+                   this ladder, and the test that reads it, cannot see. Under
+                   the menu, the toast and the tooltip, which still clear it.
        menu        portalled menus — Dropdown, Select. A menu opened from
                    inside a modal is that modal's sibling in the DOM, not its
                    child, so it has to outrank the modal or it renders behind
@@ -645,11 +843,15 @@
 
      The gaps are wide on purpose: a layer can be slotted in later without
      renumbering the ones above it. Written up in docs/04-frontend.md. */
+  --z-stage-panel: 1;
+  --z-stage-flight: 2;
+  --z-stage-dock: 3;
   --z-rail: 100;
   --z-app-widget: 150;
   --z-app-overlay: 200;
   --z-app-slot: 210;
   --z-dialog: 400;
+  --z-dock-raised: 450;
   --z-menu: 600;
   --z-toast: 800;
   --z-tooltip: 9999;
@@ -658,7 +860,7 @@
   --glass-popover: oklch(var(--l-s2) var(--c) var(--h) / 0.85);
   --glass-bar: oklch(calc(var(--l-bg) - 0.02) var(--c) var(--h) / 0.95);
   /* Opaque, and the same value as the well it sits beside. */
-  --glass-icon: #121215;
+  --glass-icon: var(--field);
 
   /* ★ THE ONE MATERIAL THAT SITS ON A PICTURE NOBODY CHOSE. ★ Every other
      ground in the system is a tint over a plane this file also owns, so 5.5% of
@@ -686,9 +888,83 @@
      reason --promise-ink is: the text ramp is tuned for legibility on this
      app's dark planes, and the ground under this one is 47% black over a
      photograph. Only white is honest there, at any skin. */
-  --glass-badge: rgb(0 0 0 / calc(0.55 * var(--shadow-k)));
+  --glass-badge: var(--scrim);
   --glass-badge-line: rgb(255 255 255 / 0.2);
   --glass-badge-ink: rgb(255 255 255 / 0.9);
+  /* A tag pinned to a picture — World Studio's vignette labels. A full-white
+     stroke round a brand pill, a sticker's outline rather than a hairline, so
+     the tag holds its edge over any photograph. Authored white for the reason
+     --glass-badge-line is: only white is honest over an arbitrary picture. The
+     width is a token too because it sits between the scale's rungs on purpose
+     — a 1px line vanishes against a busy render, 2px reads as a frame. */
+  --label-line: rgb(255 255 255);
+  --label-line-w: 1.5px;
+
+  /* ---- The story palette — acts, lenses, the review reading, the wheel ----
+
+     ★ AUTHORED, NOT DIALLED — THE SAME FOOTING AS THE LAYER GRADIENTS. ★ These
+     are the founder's hues from the Narrative prototype (`wheel/model.ts:27`,
+     `:139`, `:158-159`), stated in OKLCH so they sit in the colour space the
+     rest of this file is authored in. They are identity, not chrome: a skin
+     change must not move which act is violet, so they read off no dial.
+
+     Two layers, and every consumer reads the semantic one or the role one:
+
+     - SEMANTIC — what the colour MEANS. `--act-1`…`--act-4` in story order,
+       clockwise from twelve (violet, pink, blue, teal); `--lens` is a reading's
+       own sky, `--story-review` a story's warm orange. A primitive never names
+       these; its caller hands one in by NAME, the way the Narrative model
+       stores `"--act-1"`.
+     - ROLE — what the colour DOES on the wheel. `--wheel-core` is the centre
+       disc, the narrative's magenta; the lens plane and its ink are the inner
+       ring, which on the model is a pale plane rather than the lens's sky; the
+       two inks are the curved labels. Frame's dials below point at these, so
+       both wheels in the product draw from one palette. */
+  --act-1: oklch(0.606 0.219 292.7); /* violet */
+  --act-2: oklch(0.668 0.176 3); /* pink   */
+  --act-3: oklch(0.612 0.19 265.3); /* blue   */
+  --act-4: oklch(0.704 0.123 182.5); /* teal   */
+  --lens: oklch(0.754 0.139 232.7); /* sky    */
+  --story-review: oklch(0.758 0.159 55.9); /* orange */
+
+  /* ★ THE DISC IS AUTHORED, NOT `var(--accent)`. ★ The accent dial sits at
+     `oklch(0.755 0.176 305)` — a light, washed lilac, which is right for a
+     hairline or a focus ring on a dark ground and wrong for a 150px disc that
+     is the single loudest object on the surface. Derived from the accent the
+     centre went pale and drifted toward act 1's violet, which is the exact
+     merge the wheel must never make. This is the prototype's #CF3FFF — darker
+     than the accent, nearly twice the chroma, and swung past its hue into
+     magenta — and it is what keeps the disc from reading as "part of act 1". */
+  --wheel-core: oklch(0.658 0.275 316);
+  --wheel-core-ink: #fff;
+  --wheel-act-ink: #fff;
+  --wheel-lens-plane: oklch(0.93 0.008 275);
+  --wheel-lens-ink: oklch(0.24 0.012 275);
+  /* A chapter's curved name sits on its act's hue at every fill, so it takes
+     the primary text rung rather than white: the ramp's top is already pulled
+     off pure white for exactly this ground. */
+  --wheel-outer-ink: var(--text);
+  /* The rails' unfilled track: the strong edge, so an empty rail still draws
+     its whole course around the ring it measures. */
+  --wheel-rail-track: var(--edge-strong);
+  /* The centre disc with its narrative switched off: it drops to the page
+     ground, so the hole reads as absence rather than as a dimmed magenta. */
+  --wheel-centre-off: var(--bg);
+  /* The disc under the whole wheel, out to the rim: authored and opaque, so a
+     part drawn at a partial fill reads over this ground and never over the
+     smoke behind the host. */
+  --wheel-ground: var(--bg-deep);
+
+  /* ---- Onboarding ----
+
+     The ground aliases home's solid ground, so the onboarding shell retunes
+     with the deep plane rather than holding a colour of its own. The
+     sky well and the check are authored, exact — like the brand pair, never
+     derived: neither sits on the accent ladder, so deriving them would drift
+     them toward the chrome lilac. */
+  --ob-ground: var(--ground-solid);
+  --ob-sky-well: #c164ff;
+  --ob-check: #d357fb;
 
   /* ---- Frame's dials — lifted from design/surfaces/frame.html:31-68 ----
 
@@ -697,34 +973,22 @@
      must NOT read as part of pillar 1, three pillar hues, and two ramps the
      wizard writes per field (a grade, and what the AI knew when it drafted).
 
-     Almost every value below is a REFERENCE, not a literal, so a skin change
-     carries the wheel with it. The five exceptions are authored and stay
-     authored: `--promise-ink` is pulled off pure #fff for the same reason the
-     text ramp is (pure white on a dark ground halates), and the disc and the
-     three pillar hues are held apart from each other on purpose — the centre
-     disc is a saturated magenta, while pillar 1 is a darker, bluer violet. That
-     separation is what the legacy #CF3FFF / #8B5CF6 pair bought and it is the
-     reason the disc never reads as "part of pillar 1". Derive them and the disc
-     merges into its neighbour. */
+     Every value below is a REFERENCE, so a skin change carries the wheel with
+     it. The disc, the three pillar hues and the outcome plane are the story
+     palette's own colours — Frame draws the same act, lens and core colours the
+     Narrative wheel does, so it reads them from there rather than holding a
+     second opinion about violet. Pillar 2 is Frame's teal, which is act 4's. */
   --wheel-seam: var(--bg-deep);
 
-  /* ★ THE DISC IS AUTHORED, NOT `var(--accent)`. ★ The accent dial sits at
-     `oklch(0.755 0.176 305)` — a light, washed lilac, which is right for a
-     hairline or a focus ring on a dark ground and wrong for a 150px disc that
-     is the single loudest object on the surface. Derived from the accent the
-     centre went pale and drifted toward pillar 1's violet, which is the exact
-     merge the block above says must never happen. This is legacy's #CF3FFF,
-     stated in the colour space the rest of the file is authored in: darker,
-     nearly twice the chroma, and swung past the accent's hue into magenta. */
-  --promise: oklch(0.658 0.275 316);
-  --promise-ink: #fff;
+  --promise: var(--wheel-core);
+  --promise-ink: var(--wheel-core-ink);
 
-  --pillar-1: oklch(0.62 0.185 292); /* violet */
-  --pillar-2: oklch(0.72 0.11 187); /* teal   */
-  --pillar-3: oklch(0.63 0.155 258); /* blue   */
+  --pillar-1: var(--act-1); /* violet */
+  --pillar-2: var(--act-4); /* teal   */
+  --pillar-3: var(--act-3); /* blue   */
 
-  --outcome-plane: oklch(0.93 0.008 275);
-  --outcome-ink: oklch(0.24 0.012 275);
+  --outcome-plane: var(--wheel-lens-plane);
+  --outcome-ink: var(--wheel-lens-ink);
 
   --driver-plane: var(--surface-2);
   --driver-ink: var(--text);
@@ -734,12 +998,12 @@
   --theme-improve: var(--pillar-1);
   --theme-protect: var(--pillar-2);
 
-  /* Field grades A–F. B borrows the sanctioned lime; the rest read off the
-     status ramp so a skin change carries them. */
+  /* Field grades A–F: the grade ramp, so a Frame field's score and an answer's
+     grade are one colour per letter. */
   --score-a: var(--success);
   --score-b: var(--grade-b);
-  --score-c: var(--warning);
-  --score-d: var(--danger-soft);
+  --score-c: var(--grade-c);
+  --score-d: var(--grade-d);
   --score-f: var(--danger);
 
   /* Wizard confidence — what the AI knew when it drafted a field, and what the
@@ -795,11 +1059,10 @@
        but-unpainted partner and the only honest destination; a renderer
        following the design reaches for the pillar hue and an opacity, and this
        is what it falls back to.
-     - `--frame-pillar-text` is the one literal, because the design writes
-       `#fff` inline for a pillar's curved label (`frame.html:1500`) and
-       declares no ink dial for that plane. Same value as `--promise-ink`, for
-       the same reason — white ink on a saturated plane — and held apart
-       because either can move alone. */
+     - `--frame-pillar-text` is the act ink, because the design writes `#fff`
+       inline for a pillar's curved label (`frame.html:1500`) and a pillar is
+       an act. Same value as `--promise-ink`, for the same reason — white ink
+       on a saturated plane — and held apart because either can move alone. */
   --frame-wheel-bg: var(--wheel-seam);
 
   --frame-promise: var(--promise);
@@ -809,7 +1072,7 @@
   --frame-pillar-1: var(--pillar-1);
   --frame-pillar-2: var(--pillar-2);
   --frame-pillar-3: var(--pillar-3);
-  --frame-pillar-text: #fff;
+  --frame-pillar-text: var(--wheel-act-ink);
 
   --frame-outcome-fill: var(--outcome-plane);
   --frame-outcome-text: var(--outcome-ink);
@@ -819,6 +1082,25 @@
 
   --frame-step-fill: var(--driver-plane);
   --frame-step-text: var(--driver-ink);
+
+  /* ---- The checker — the ground that stands for "no picture" ----
+
+     Two near-black greys a tile apart: the transparency checker World Studio
+     draws behind a cut-out, and the placeholder (`ImagePlaceholder`) shown
+     wherever a subject has no image yet. One pair, so an empty frame and a
+     transparent pixel read as the same absence everywhere, and alpha reads as
+     a pattern rather than as a colour that could be part of the image.
+
+     They are authored values, not references to a dial, for World Studio's
+     reason below: a checker that moved with the skin would change how an edge
+     reads without anyone touching the image. The tile size is named beside
+     the pair because it is half the recipe — a checker at another pitch is a
+     different control. World Studio's three checker names alias these:
+     --world-studio-checker-a is --checker-a, --world-studio-checker-b is
+     --checker-b, and --world-studio-checker-tile is --checker-tile. */
+  --checker-a: #151517;
+  --checker-b: #0f0f10;
+  --checker-tile: 26px;
 
   /* ---- World Studio's backdrops — the eight presets and the checker ----
 
@@ -858,34 +1140,117 @@
      apart, so alpha reads as a pattern rather than as a colour that could be
      mistaken for part of the image (`recon-prototype-ux.md:375`). The tile size
      is named alongside them because it is half the recipe — a checker drawn at
-     some other pitch is a different control. */
-  --world-studio-checker-a: #151517;
-  --world-studio-checker-b: #0f0f10;
-  --world-studio-checker-tile: 26px;
+     some other pitch is a different control. The values are the neutral
+     checker's (--checker-a, --checker-b, --checker-tile, above), so World
+     Studio's cut-out ground and every empty image frame are one checker. */
+  --world-studio-checker-a: var(--checker-a);
+  --world-studio-checker-b: var(--checker-b);
+  --world-studio-checker-tile: var(--checker-tile);
+}
 
-  /* ---- Print — the dossier PDF's palette ----
+/* ============================================================
+   [data-control-plane="field"] — CONTROLS PAINTED AS THE ASK BAR'S WELL
 
-     ★ PAPER IS NOT THE DARK ROOM, SO THESE DO NOT READ OFF THE DIALS. ★ The
-     dials describe a dark ground; a page is white, and a colour derived from a
-     dark-ground dial is the wrong colour on it. They are still Graphite:
-     each is the theme's own OKLCH value (`design/css/theme.css`) with only the
-     lightness moved for paper — the neutral family's hue 275 and low chroma for
-     ink, rule and plane; `--accent-deep` for the accent; the danger hue 22 for
-     an unavailable section. Every text colour clears 4.5:1 on the paper.
+   The dashboard's chrome sits on the bare ground beside the ask bar, which is
+   the well — `--field` on the plain `--edge` hairline. A `secondary` pill or a
+   wash rail next to it reads as a second and third material on one screen, so
+   inside this scope BOTH control planes take the well's fill and hairline.
+   Hover still lifts each control off its own ladder, and the wash plane's lift
+   stays SOLID — the well with the wash-3 tint mixed in — because the ground
+   here can move behind a control, and a translucent hover lets it through.
 
-     ★ HEX, AND READ BY NAME AT RENDER TIME. ★ pdf-lib takes numeric channels,
-     which the colour lint cannot see, so the PDF renderer never writes a colour
-     at all: `src/lib/scout/prospects/pdf/print-palette.ts` parses this group
-     out of this file and is the one caller of pdf-lib's `rgb(`. Six-digit hex
-     only — that module rejects anything else, so a value written here in
-     another notation fails the render loudly rather than drawing black. */
-  --print-paper: #ffffff; /* the page */
-  --print-ink: #151618; /* oklch(0.2 0.005 275) — body and titles */
-  --print-ink-muted: #5a5b5e; /* oklch(0.47 0.005 275) — sources, footers, rationale */
-  --print-rule: #dadade; /* oklch(0.89 0.005 275) — card boundary */
-  --print-plane: #f6f7f9; /* oklch(0.975 0.003 275) — card fill */
-  --print-accent: #7d3be3; /* --accent-deep, oklch(0.535 0.236 295) — labels, links */
-  --print-danger: #aa4143; /* oklch(0.52 0.138 22) — a section that did not land */
+   A scope rather than a variant, because the dashboard draws other apps'
+   surfaces — Narrative's whole app — and those reach for `secondary`, rails
+   and triggers by name. Portalled menus render outside the scope and keep
+   their own plane, which is right: a menu is a panel, not a control.
+   ============================================================ */
+
+[data-control-plane="field"] {
+  --control: var(--field);
+  --control-edge: var(--edge);
+  --control-wash: var(--field);
+  --control-wash-edge: var(--edge);
+  --control-wash-hover: color-mix(in oklab, var(--tint) calc(5.5% * var(--wash-k)), var(--field));
+}
+
+/* ============================================================
+   [data-control-plane="glass"] — CONTROLS PAINTED AS THE TOOL RAIL
+
+   A stage's top zone floats its controls straight onto a picture nobody
+   chose, and the wash plane — a 3.2% tint — lets that picture through, so a
+   saturated render turns every pill the render's colour. The tool rail beside
+   them (`ToolRail`, on `GlassBar`) already answers this: `--glass-bar`, near
+   opaque, on the `--wash-5` hairline. Inside this scope the wash plane takes
+   that material, so the zone's pills and the rail read as one. The lift stays
+   solid for the field scope's reason — the ground moves behind a control.
+   ============================================================ */
+
+[data-control-plane="glass"] {
+  --control-wash: var(--glass-bar);
+  --control-wash-edge: var(--wash-5);
+  --control-wash-hover: color-mix(in oklab, var(--tint) calc(5.5% * var(--wash-k)), var(--glass-bar));
+}
+
+/* The rail ring's tint (`HueTileDock`), registered as a colour so a move
+   between tabs crossfades it instead of swapping it. White until a lit well
+   sets it — the ring is invisible until then anyway. */
+@property --ring-hue {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #fff;
+}
+
+/* A rail tab tile's fill at rest (`HueTileWell` sets `--hue`):
+   the hue 40% over the ground, with its chroma lifted back a
+   touch — a mix toward the ground drops chroma in step with lightness, and
+   the tile greys more than it dims. Declared on the well, where `--hue` is,
+   so the tile inherits the resolved colour. */
+[data-hue-well] {
+  --hue-rest: oklch(from color-mix(in oklab, var(--hue) 40%, var(--bg)) l calc(c * 1.5) h);
+}
+
+/* A rail tab tile's ramp stops (`hueTileClass`): the top-left tint and the
+   bottom-right shade, each set per state. Registered as colours so a move
+   between states eases the ramp rather than swapping it: a gradient cannot
+   ease, the colours inside it can. */
+@property --tile-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --tile-shade {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* ============================================================
+   PRESS HUE — a dashboard page's own colour on the controls in its head.
+
+   `PressHue` (`ui/press-hue.tsx`) sets `--press-hue` — a page's tab hue,
+   `var(--rail-tab-research)` — and this scope re-derives the press ramp, its
+   glow and the accent family from it, so a primary button, a selected pill
+   tab and an accent-washed button there wear the page's colour instead of the
+   brand's. Each is redeclared rather than read through: a custom property
+   resolves where it is declared, so `:root`'s ramp would keep the brand stops
+   whatever `--press-hue` says below it.
+
+   Only a page's head toolbar takes the scope — never a card or a panel under
+   it — and a dialog or menu portals out of it and keeps the brand.
+   ============================================================ */
+
+[data-press-hue] {
+  --grad-press: linear-gradient(
+    135deg,
+    var(--press-hue),
+    color-mix(in oklab, var(--press-hue) 80%, var(--bg))
+  );
+  --glow-primary: 0 4px 14px color-mix(in oklab, var(--press-hue) 35%, transparent);
+  --glow-primary-hover: 0 6px 20px color-mix(in oklab, var(--press-hue) 50%, transparent);
+  --accent: var(--press-hue);
+  --accent-line: var(--press-hue);
+  --accent-wash: color-mix(in oklab, var(--press-hue) 10%, transparent);
+  --accent-wash-strong: color-mix(in oklab, var(--press-hue) 16%, transparent);
 }
 
 /* ============================================================
@@ -919,6 +1284,14 @@
   --color-surface-raised: var(--surface-raised);
   --color-menu: var(--menu-bg);
   --color-field: var(--field);
+  --color-sheet: var(--sheet);
+  --color-input: var(--input);
+  --color-input-edge: var(--input-edge);
+  --color-control: var(--control);
+  --color-control-edge: var(--control-edge);
+  --color-control-wash: var(--control-wash);
+  --color-control-wash-edge: var(--control-wash-edge);
+  --color-control-wash-hover: var(--control-wash-hover);
 
   /* Text ramp */
   --color-fg: var(--text);
@@ -935,7 +1308,6 @@
   --color-track: var(--track);
 
   /* Overlay rungs */
-  --color-wash-1: var(--wash-1);
   --color-wash-2: var(--wash-2);
   --color-wash-3: var(--wash-3);
   --color-wash-4: var(--wash-4);
@@ -948,6 +1320,7 @@
   --color-accent-line: var(--accent-line);
   --color-accent-wash: var(--accent-wash);
   --color-accent-wash-strong: var(--accent-wash-strong);
+  --color-accent-pick: var(--accent-pick);
   --color-brand-from: var(--brand-from);
   --color-brand-to: var(--brand-to);
 
@@ -958,6 +1331,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-amber: var(--amber);
+  --color-progress-fill: var(--progress-fill);
 
   /* Vocabulary hues. Unsuffixed, so they mint `text-violet` / `bg-cyan` and
      never collide with Tailwind's own numbered `rose-500` / `cyan-500` scales,
@@ -965,6 +1339,7 @@
   --color-violet: var(--violet);
   --color-rose: var(--rose);
   --color-cyan: var(--cyan);
+  --color-azure: var(--azure);
 
   /* Platform staff — the operator tint and its two derivatives. Unsuffixed for
      the same reason the vocabulary hues are: `text-staff`, `border-staff-line`,
@@ -973,13 +1348,15 @@
   --color-staff-line: var(--staff-line);
   --color-staff-wash: var(--staff-wash);
 
+  /* Selection — what the assistant is on. Unsuffixed, like the staff trio. */
+  --color-selection: var(--selection);
+  --color-selection-wash: var(--selection-wash);
+
   /* Layer identity */
   --color-memory-from: var(--memory-from);
   --color-memory-to: var(--memory-to);
   --color-intelligence-from: var(--intelligence-from);
   --color-intelligence-to: var(--intelligence-to);
-  --color-narrative-from: var(--narrative-from);
-  --color-narrative-to: var(--narrative-to);
   --color-studio-from: var(--studio-from);
   --color-studio-to: var(--studio-to);
 
@@ -998,8 +1375,10 @@
   --shadow-menu: var(--shadow-menu);
   --shadow-card: var(--shadow-card);
   --shadow-modal: var(--shadow-modal);
-  --shadow-board: var(--shadow-board);
-  --shadow-tile: var(--shadow-tile);
+  --shadow-picture: var(--shadow-picture);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-label: var(--shadow-label);
+  --shadow-stage: var(--shadow-stage);
   --shadow-glow: var(--glow-primary);
   --shadow-glow-hover: var(--glow-primary-hover);
   --shadow-glow-halo: var(--glow-halo);
@@ -1009,6 +1388,7 @@
   --ease-spring: var(--spring);
   --ease-spring-soft: var(--spring-soft);
   --ease-rise: var(--ease-rise);
+  --ease-glide: var(--ease-glide);
 
   /* Type */
   --font-display:
