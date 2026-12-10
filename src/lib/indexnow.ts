@@ -1,5 +1,5 @@
 import "server-only";
-import { abs, SITE_URL } from "./seo";
+import { abs, INDEXNOW_KEY, SITE_URL } from "./seo";
 
 /**
  * Tells Bing (and through it ChatGPT search, Copilot, DuckDuckGo, Yandex)
@@ -8,8 +8,8 @@ import { abs, SITE_URL } from "./seo";
  * failed ping never breaks a save. Only runs in production.
  */
 export async function pingIndexNow(paths: string[]) {
-  const key = process.env.INDEXNOW_KEY;
-  if (!key || process.env.VERCEL_ENV !== "production" || paths.length === 0) return;
+  const key = INDEXNOW_KEY;
+  if (process.env.VERCEL_ENV !== "production" || paths.length === 0) return;
   try {
     await fetch("https://api.indexnow.org/indexnow", {
       method: "POST",

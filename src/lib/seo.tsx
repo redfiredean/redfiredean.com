@@ -7,6 +7,9 @@
 export const SITE_URL = "https://redfiredean.com";
 export const SITE_NAME = "Red Fire Dean";
 
+/** IndexNow key. Public by design: it is served at /indexnow-key.txt so Bing can check pings are ours. */
+export const INDEXNOW_KEY = "4551f27e5a44803d6a8fb2eb7069c07c";
+
 export function abs(path: string) {
   return path.startsWith("http") ? path : `${SITE_URL}${path}`;
 }
