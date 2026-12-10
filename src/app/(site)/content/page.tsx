@@ -22,7 +22,7 @@ export default async function ContentPage() {
           itemListElement: videos.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/content/${x.youtubeId}`), name: x.title })),
         }}
       />
-      <PageHeader title="Content" intro={text["content.intro"]}>
+      <PageHeader section="/content" title="Content" intro={text["content.intro"]}>
         <a href={text["links.youtube"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-primary">
           <YouTubeIcon /> Subscribe on YouTube
         </a>

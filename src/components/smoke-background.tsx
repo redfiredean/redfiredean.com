@@ -1,4 +1,4 @@
-/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). Departures, each marked RED FIRE below: the dye sweeps a fire band (red → orange → yellow) instead of the full rainbow, at a little more strength so red reads as bright, and touch drags paint it too, so phone visitors see it. */
+/* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). Departures, each marked RED FIRE below: the dye is the logo's red drifting toward its orange instead of the full rainbow, at a little more strength so red reads as bright, and touch drags paint it too, so phone visitors see it. And a `contained` mode for the smoke inside a hovered card (CardSmoke): the canvas fills its parent box, only a pointer inside that box paints, and `resetRef` wipes the field when it moves to another card. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -45,7 +45,43 @@ import { useEffect, useRef, useState } from "react";
 // 3/s, so by 4s even a stack of splats is far below one 8-bit step.
 const IDLE_PARK_S = 4;
 
-export function SmokeBackground({ paused = false, touch = true }: { paused?: boolean; touch?: boolean }) {
+type SmokeProps = {
+  paused?: boolean;
+  touch?: boolean;
+  /** RED FIRE: fill the parent box instead of the viewport; see the header. */
+  contained?: boolean;
+  /** RED FIRE: dye strength (0.9 for the background, lower inside a card). */
+  strength?: number;
+  /** RED FIRE: "fire" drifts from the logo's red to its orange; "deep" stays
+   *  between a dark crimson and the logo's red. */
+  palette?: "fire" | "deep";
+  /** RED FIRE: how wide each puff is, as a multiple of upstream's. */
+  size?: number;
+  /** RED FIRE: how fast the fluid moves, as a multiple of upstream's. */
+  speed?: number;
+  /** RED FIRE: how hard the pointer pushes the fluid, as a multiple of upstream's. */
+  force?: number;
+  /** RED FIRE: how fast the colour fades, per second of wall-clock time
+   *  (upstream 3). Independent of `speed`. */
+  fade?: number;
+  className?: string;
+  /** RED FIRE: set to a function that clears the whole field. */
+  resetRef?: { current: (() => void) | null };
+};
+
+export function SmokeBackground({
+  paused = false,
+  touch = true,
+  contained = false,
+  strength = 0.9,
+  palette = "fire",
+  size = 1,
+  speed = 1,
+  force = 1,
+  fade = 3,
+  className = "pointer-events-none fixed inset-0 z-[-1] h-full w-full",
+  resetRef,
+}: SmokeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Bumped when a lost GL context is restored: it remounts the canvas and
   // re-runs the simulation effect, because every GL object died with the
@@ -56,6 +92,12 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
   // than it saves, so the loop READS the flag
   // through this ref instead of taking it as a dependency.
   const pausedRef = useRef(paused);
+  // RED FIRE: the tuning dials, read by the running loop through a ref so a
+  // change applies live instead of waiting for the simulation to rebuild.
+  const tune = useRef({ strength, palette, size, speed, force, fade });
+  useEffect(() => {
+    tune.current = { strength, palette, size, speed, force, fade };
+  }, [strength, palette, size, speed, force, fade]);
   // The loop's re-arm, published by the simulation effect so an app closing can
   // restart the drift without waiting for the pointer to move.
   const resumeRef = useRef<(() => void) | null>(null);
@@ -121,7 +163,27 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     // under the page.
     const pointer = { x: 0, y: 0, px: 0, py: 0, moved: false };
     let rect = canvas.getBoundingClientRect();
+    let inside = false;
     const onMove = (e: MouseEvent) => {
+      // RED FIRE: a contained canvas scrolls and moves between cards, so its
+      // rect is re-read per move, and only a pointer inside it paints. Entering
+      // starts a fresh stroke rather than a jump from where it left.
+      if (contained) {
+        rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const now = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+        if (!now) {
+          inside = false;
+          return;
+        }
+        if (!inside) {
+          inside = true;
+          pointer.x = pointer.px = x;
+          pointer.y = pointer.py = y;
+          return;
+        }
+      }
       pointer.px = pointer.x;
       pointer.py = pointer.y;
       pointer.x = e.clientX - rect.left;
@@ -147,7 +209,7 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       pointer.x = pointer.px = t.clientX - rect.left;
       pointer.y = pointer.py = t.clientY - rect.top;
     };
-    if (touch) {
+    if (touch && !contained) {
       window.addEventListener("touchstart", onTouchStart, { passive: true });
       window.addEventListener("touchmove", onTouch, { passive: true });
     }
@@ -189,6 +251,7 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
 
     const teardown = () => {
       resumeRef.current = null;
+      if (resetRef) resetRef.current = null;
       cancelAnimationFrame(raf);
       raf = 0;
       resizeObserver.disconnect();
@@ -518,6 +581,18 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     const divergence = createFBO(simRes.w, simRes.h, rFormat.internalFormat, rFormat.format);
     const pressure = createDoubleFBO(simRes.w, simRes.h, rFormat.internalFormat, rFormat.format);
 
+    // RED FIRE: wipe every buffer, for a contained canvas moving to a new card.
+    if (resetRef) {
+      resetRef.current = () => {
+        for (const f of [velocity.read, velocity.write, dye.read, dye.write, pressure.read, pressure.write, divergence]) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, f.fbo);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      };
+    }
+
     const blit = (target: FBO | null) => {
       if (target === null) {
         gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -531,48 +606,21 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
 
     const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-    // Rainbow hue → dim RGB (×0.4 keeps the wash faint).
-    const dimColorFromHue = (hue: number) => {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      const sextant = Math.floor(6 * hue);
-      const f = 6 * hue - sextant;
-      switch (sextant % 6) {
-        case 0:
-          r = 1;
-          g = f;
-          b = 0;
-          break;
-        case 1:
-          r = 1 - f;
-          g = 1;
-          b = 0;
-          break;
-        case 2:
-          r = 0;
-          g = 1;
-          b = f;
-          break;
-        case 3:
-          r = 0;
-          g = 1 - f;
-          b = 1;
-          break;
-        case 4:
-          r = f;
-          g = 0;
-          b = 1;
-          break;
-        case 5:
-          r = 1;
-          g = 0;
-          b = 1 - f;
-          break;
-      }
-      // RED FIRE: 0.6, not upstream's 0.4. Red carries far less luminance than the
-      // rainbow's yellows and greens, so the red band needs more dye to read as bright.
-      return { r: 0.6 * r, g: 0.6 * g, b: 0.6 * b };
+    // RED FIRE: the dye comes from the logo's own two colours instead of
+    // upstream's rainbow: its deep base red (#C81E14) and its orange tip
+    // (#FF5C12). `t` 0 is the red, 1 the orange. Both carry almost no green
+    // or blue, so overlapping strokes pile up as brighter red rather than
+    // burning through orange to yellow. ×0.9 (upstream 0.4): pure red carries
+    // far less luminance than the rainbow's greens, so it needs more dye to
+    // read as bright through the dot grid.
+    const fireColor = (t: number) => {
+      // "deep": #7A0A10 (dark crimson) → #C81E14 (the logo's base red).
+      const deep = tune.current.palette === "deep";
+      const r = deep ? 0.478 + (0.784 - 0.478) * t : 0.784 + (1 - 0.784) * t;
+      const g = deep ? 0.039 + (0.118 - 0.039) * t : 0.118 + (0.361 - 0.118) * t;
+      const b = deep ? 0.063 + (0.078 - 0.063) * t : 0.078 + (0.071 - 0.078) * t;
+      const k = tune.current.strength;
+      return { r: k * r, g: k * g * 0.8, b: k * b * 0.6 };
     };
 
     const splat = (
@@ -587,7 +635,10 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       gl.uniform1f(splatU.aspectRatio, canvas.width / canvas.height);
       gl.uniform2f(splatU.point, x, y);
       gl.uniform3f(splatU.color, dx, dy, 0);
-      const radius = 0.004 * (canvas.width / canvas.height > 1 ? canvas.width / canvas.height : 1);
+      // RED FIRE: `size` scales the puff's width; the splat is a Gaussian whose
+      // width goes with the square root of this term, hence size².
+      const { size } = tune.current;
+      const radius = 0.004 * size * size * (canvas.width / canvas.height > 1 ? canvas.width / canvas.height : 1);
       gl.uniform1f(splatU.radius, radius);
       blit(velocity.write);
       velocity.swap();
@@ -632,11 +683,10 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       if (pointer.moved) {
         pointer.moved = false;
         idleTime = 0;
-        // RED FIRE: sweep a fire band, red (0.0) → orange (0.10), never past
-        // red into pink/magenta, which carries blue and reads purple. Overlapping
-        // strokes add up toward yellow-white, the way the hot core of a flame does.
+        // RED FIRE: drift between the logo's red and its orange, spending
+        // most of the time at the red end (cubing the sine keeps orange to a flicker).
         huePhase += 0.012;
-        hue = 0.1 * (0.5 + 0.5 * Math.sin(huePhase));
+        hue = (0.5 + 0.5 * Math.sin(huePhase)) ** 3;
         // The CACHED rect, not `canvas.clientWidth/clientHeight`. Those are
         // layout reads inside a rAF that runs BEFORE layout, so a pending
         // invalidation — a rail expand, say — is flushed synchronously to answer
@@ -650,7 +700,8 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
           const ny = 1 - pointer.y / h;
           const dx = (pointer.x - pointer.px) / w;
           const dy = -(pointer.y - pointer.py) / h;
-          splat(nx, ny, clamp(1200 * dx, -48, 48), clamp(1200 * dy, -48, 48), dimColorFromHue(hue));
+          const { force } = tune.current;
+          splat(nx, ny, clamp(1200 * force * dx, -48 * force, 48 * force), clamp(1200 * force * dy, -48 * force, 48 * force), fireColor(hue));
         }
       }
 
@@ -686,14 +737,17 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
       const velId = velocity.read.attach(0);
       gl.uniform1i(advectionU.uVelocity, velId);
       gl.uniform1i(advectionU.uSource, velId);
-      gl.uniform1f(advectionU.dt, dt);
+      // RED FIRE: `speed` runs the fluid's clock faster. Dissipation rides the
+      // same clock, so the dye's is divided back out to keep `fade` per real second.
+      const { speed, fade } = tune.current;
+      gl.uniform1f(advectionU.dt, dt * speed);
       gl.uniform1f(advectionU.dissipation, 1.8);
       blit(velocity.write);
       velocity.swap();
 
       gl.uniform1i(advectionU.uVelocity, velocity.read.attach(0));
       gl.uniform1i(advectionU.uSource, dye.read.attach(1));
-      gl.uniform1f(advectionU.dissipation, 3);
+      gl.uniform1f(advectionU.dissipation, fade / speed);
       blit(dye.write);
       dye.swap();
 
@@ -716,7 +770,9 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     start();
 
     return teardown;
-  }, [generation, touch]);
+    // `resetRef` is published once per build; the dials go through `tune`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generation, touch, contained]);
 
   // One click-through canvas pinned to the viewport. Its z sits level with the
   // ground and the dot grid either side of it, so the frame's DOM order is what
@@ -725,7 +781,7 @@ export function SmokeBackground({ paused = false, touch = true }: { paused?: boo
     <canvas
       key={generation}
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-[-1] h-full w-full"
+      className={className}
       aria-hidden="true"
     />
   );

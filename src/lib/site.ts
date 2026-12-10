@@ -87,7 +87,19 @@ export const TEXT_GROUPS: TextGroup[] = [
         key: "about.photo",
         label: "Photo",
         help: "Optional. A picture of you, your setup, or your avatar.",
-        default: "",
+        default: "/dean.webp",
+      },
+    ],
+  },
+  {
+    title: "Privacy page",
+    fields: [
+      {
+        key: "privacy.contact",
+        label: "How to ask a question",
+        help: "Shown at the bottom of the Privacy page.",
+        multiline: true,
+        default: "Got a question about any of this? Leave a comment on my YouTube channel and a grown-up will get back to you.",
       },
     ],
   },

@@ -1,4 +1,4 @@
-import { SmokeBackground } from "./smoke-background";
+import { PausableSmoke } from "./PausableSmoke";
 
 /**
  * ScreenSpace AI's `HomeGround` (`app/_components/launcher/launcher-frame.tsx`),
@@ -15,7 +15,7 @@ export function HomeGround({ smoke = true, touch = true }: { smoke?: boolean; to
   return (
     <>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[-1] bg-[var(--ground-solid)]" />
-      {smoke ? <SmokeBackground touch={touch} /> : null}
+      {smoke ? <PausableSmoke touch={touch} /> : null}
       <div aria-hidden="true" className="home-dot-grid" />
     </>
   );

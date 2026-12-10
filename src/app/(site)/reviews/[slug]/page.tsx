@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Cover } from "@/components/Cover";
 import { DetailSkeleton } from "@/components/DetailSkeleton";
+import { ReviewBody, ReviewRating } from "@/components/details";
 import { ArrowLeft } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
-import { Stars } from "@/components/Stars";
 import { getReview, getText } from "@/lib/content";
-import { excerpt, formatDate, paragraphs } from "@/lib/format";
+import { excerpt } from "@/lib/format";
 import { abs, breadcrumbs, deanPerson, JsonLd } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/reviews/[slug]">): Promise<Metadata> {
@@ -71,33 +70,10 @@ async function ReviewDetail({ params }: { params: Promise<{ slug: string }> }) {
         <h1 className="rf-display text-fg mt-3">
           <Words text={review.gameTitle} />
         </h1>
-        <div className="st-sub mt-5 flex flex-wrap items-center gap-3">
-          <Stars rating={review.rating} size={24} />
-          <span className="text-fg text-lg font-bold">{review.rating}/5</span>
-          {review.platform && <span className="rf-chip">{review.platform}</span>}
-        </div>
+        <ReviewRating review={review} />
       </header>
 
-      <div className="st-sub rf-card relative aspect-video overflow-hidden shadow-card [container-type:inline-size]">
-        <Cover src={review.coverUrl} title={review.gameTitle} />
-      </div>
-
-      {review.gameDescription && (
-        <section className="st-dock bg-wash-2 mt-8 rounded-card px-5 py-4">
-          <p className="text-fg-faint text-[10.5px] font-bold tracking-[0.12em] uppercase">About the game</p>
-          <p className="text-fg-dim mt-2 text-sm leading-relaxed">{review.gameDescription}</p>
-        </section>
-      )}
-
-      <section className="st-dock mt-10">
-        <p className="rf-eyebrow">Dean&apos;s take</p>
-        <div className="rf-prose mt-4">
-          {paragraphs(review.body).map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-        {review.publishedAt && <p className="text-fg-faint mt-8 text-[13px]">Reviewed {formatDate(review.publishedAt)}</p>}
-      </section>
+      <ReviewBody review={review} />
     </Stage>
   );
 }

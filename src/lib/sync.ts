@@ -1,7 +1,7 @@
 import "server-only";
 import { eq, min, sql } from "drizzle-orm";
 import { db, games, settings, videos } from "@/db";
-import { slugify, titleFromRepo } from "./format";
+import { cleanText, slugify, titleFromRepo } from "./format";
 import { GITHUB_USER, PLATFORMS, SITE_REPO, YOUTUBE_CHANNEL_ID } from "./site";
 
 /**
@@ -265,8 +265,8 @@ async function syncYouTube(result: SyncResult) {
     const published = tag(entry, "published");
     await db.insert(videos).values({
       youtubeId: id,
-      title: tag(entry, "title") ?? "Untitled video",
-      description: tag(entry, "media:description") ?? "",
+      title: cleanText(tag(entry, "title") ?? "") || "Untitled video",
+      description: cleanText(tag(entry, "media:description") ?? ""),
       publishedAt: published ? new Date(published) : null,
       isShort: link.includes("/shorts/"),
       position: await nextTopPosition(videos),

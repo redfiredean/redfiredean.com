@@ -1,12 +1,39 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SECTION_ICONS } from "./icons";
 import { Stage, Words } from "./Stage";
 
-/** "Red Fire" eyebrow over the section name, staged like a keynote chapter. */
-export function PageHeader({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
+type Section = keyof typeof SECTION_ICONS;
+
+/** The section's icon beside the "Red Fire" eyebrow. */
+function Eyebrow({ section }: { section?: Section }) {
+  const Icon = section ? SECTION_ICONS[section] : null;
   return (
-    <Stage as="header" className="mx-auto max-w-[1100px] px-8 pt-20 pb-12 max-md:px-4 max-md:pt-12 max-md:pb-8">
-      <p className="rf-eyebrow st-eyebrow">Red Fire</p>
+    <p className="st-eyebrow flex items-center gap-2 [--icon-accent-o:1] [--icon-accent:var(--accent)]">
+      {Icon && <Icon size={18} className="text-fg-muted" />}
+      <span className="rf-eyebrow">Red Fire</span>
+    </p>
+  );
+}
+
+/** "Red Fire" eyebrow over the section name, staged like a keynote chapter. */
+export function PageHeader({
+  title,
+  intro,
+  section,
+  width = "max-w-[1100px]",
+  children,
+}: {
+  title: string;
+  intro?: string;
+  section?: Section;
+  /** The column's max width; a reading page (Privacy) narrows it. */
+  width?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Stage as="header" className={`mx-auto ${width} px-8 pt-20 pb-12 max-md:px-4 max-md:pt-12 max-md:pb-8`}>
+      <Eyebrow section={section} />
       <h1 className="rf-display text-fg mt-3">
         <Words text={title} />
       </h1>
@@ -28,7 +55,7 @@ export function SectionHeading({
   return (
     <div className="mb-7 flex items-end justify-between gap-4">
       <div>
-        <p className="rf-eyebrow st-eyebrow">Red Fire</p>
+        <Eyebrow section={href} />
         <h2 className="text-fg mt-2 text-[38px] leading-[1.1] font-bold tracking-[-0.02em] max-md:text-[30px]">
           <Words text={title} />
         </h2>

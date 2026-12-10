@@ -45,6 +45,20 @@ export function paragraphs(text: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Strips characters that are invisible but still take up a spot: U+FFFC (the
+ * placeholder left behind when text with an inline emoji picture or sticker is
+ * pasted from Messages or Notes, shown as an "OBJ" box), U+FFFD (a broken
+ * character), and zero-width spaces. Keeps U+200D, the joiner that glues
+ * multi-part emoji like 👨‍👩‍👧 together.
+ */
+export function cleanText(text: string): string {
+  return text
+    .replace(/[\uFFFC\uFFFD\u200B\u2060\uFEFF]/g, "")
+    .replace(/[^\S\n]{2,}/g, " ")
+    .trim();
+}
+
 export function excerpt(text: string, max = 160): string {
   const flat = text.replace(/\s+/g, " ").trim();
   if (flat.length <= max) return flat;

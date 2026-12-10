@@ -222,17 +222,47 @@ export function StarPicker({ name, defaultValue }: { name: string; defaultValue:
   );
 }
 
-/** Shrinks a photo in the browser so iPad pictures upload fast. */
-async function shrink(file: File, maxSide = 1600): Promise<Blob> {
+/**
+ * Gets every picture ready for the web before it uploads: no wider or taller
+ * than 2000px (sharp on a big retina screen), saved as WebP at a quality you
+ * can't tell from the original. Browsers that can't write WebP (older Safari)
+ * fall back to JPEG, or PNG when the picture has see-through parts. GIFs pass
+ * through untouched so animations keep moving, and if the result would be
+ * bigger than what Dean picked, the original goes up instead.
+ */
+const MAX_SIDE = 2000;
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+function hasTransparency(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const data = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+  return false;
+}
+
+async function optimise(file: File): Promise<Blob> {
   if (file.type === "image/gif") return file;
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) return file;
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.86));
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let out = await toBlob(canvas, "image/webp", 0.85);
+  if (out?.type !== "image/webp") {
+    const alpha = file.type !== "image/jpeg" && hasTransparency(ctx, canvas.width, canvas.height);
+    out = alpha ? await toBlob(canvas, "image/png") : await toBlob(canvas, "image/jpeg", 0.88);
+  }
+  if (!out) return file;
+  const allowed = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+  return allowed && scale === 1 && file.size <= out.size ? file : out;
 }
 
 export function ImageField({
@@ -256,9 +286,9 @@ export function ImageField({
     setBusy(true);
     setError("");
     try {
-      const blob = await shrink(file);
+      const blob = await optimise(file);
       const fd = new FormData();
-      fd.append("file", blob, "upload.jpg");
+      fd.append("file", blob, `upload.${blob.type.split("/")[1] ?? "jpg"}`);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !json.url) throw new Error(json.error ?? "Upload failed");

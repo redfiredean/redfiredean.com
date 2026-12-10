@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { FlameMark, GitHubIcon, YouTubeIcon } from "@/components/icons";
+import { AboutIcon, FlameMark, GitHubIcon, YouTubeIcon } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
 import { getGames, getReviews, getText, getVideos } from "@/lib/content";
 import { paragraphs } from "@/lib/format";
@@ -24,7 +24,10 @@ export default async function AboutPage() {
 
   return (
     <Stage className="mx-auto max-w-[1100px] px-8 pt-20 max-md:px-4 max-md:pt-12">
-      <p className="rf-eyebrow st-eyebrow">Red Fire</p>
+      <p className="st-eyebrow flex items-center gap-2 [--icon-accent-o:1] [--icon-accent:var(--accent)]">
+        <AboutIcon size={18} className="text-fg-muted" />
+        <span className="rf-eyebrow">Red Fire</span>
+      </p>
       <h1 className="rf-display text-fg mt-3">
         <Words text="About" />
       </h1>

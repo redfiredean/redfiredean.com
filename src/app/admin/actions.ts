@@ -14,7 +14,7 @@ import {
   SESSION_DAYS,
 } from "@/lib/auth";
 import { CONTENT_TAG } from "@/lib/content";
-import { parseYouTubeId, slugify, todayISO } from "@/lib/format";
+import { cleanText, parseYouTubeId, slugify, todayISO } from "@/lib/format";
 import { TEXT_GROUPS } from "@/lib/site";
 import { pingIndexNow } from "@/lib/indexnow";
 import { changed, changedPaths, runSync } from "@/lib/sync";
@@ -199,13 +199,13 @@ export async function deleteGame(id: number) {
 export async function saveVideo(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const id = Number(fd.get("id"));
-  const title = str(fd, "title");
+  const title = cleanText(str(fd, "title"));
   if (!title) return { error: "The video needs a title." };
   await db
     .update(videos)
     .set({
       title,
-      description: str(fd, "description"),
+      description: cleanText(str(fd, "description")),
       visible: fd.get("visible") === "on",
     })
     .where(eq(videos.id, id));
@@ -227,7 +227,7 @@ export async function addVideo(_: FormState, fd: FormData): Promise<FormState> {
       `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${youtubeId}`)}`,
       { cache: "no-store" },
     );
-    if (res.ok) title = ((await res.json()) as { title?: string }).title ?? title;
+    if (res.ok) title = cleanText(((await res.json()) as { title?: string }).title ?? "") || title;
     else return { error: "YouTube couldn't find that video. Is it public?" };
   } catch {
     /* keep the placeholder title; Dean can rename it */

@@ -21,7 +21,7 @@ export default async function ReviewsPage() {
           itemListElement: reviews.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/reviews/${x.slug}`), name: `${x.gameTitle} review` })),
         }}
       />
-      <PageHeader title="Reviews" intro={text["reviews.intro"]} />
+      <PageHeader section="/reviews" title="Reviews" intro={text["reviews.intro"]} />
       <section className="mx-auto max-w-[1100px] px-8 max-md:px-4">
         {reviews.length ? (
           <CardGrid>

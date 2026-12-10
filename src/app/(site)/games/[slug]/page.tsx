@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Cover } from "@/components/Cover";
 import { DetailSkeleton } from "@/components/DetailSkeleton";
-import { GamePlayer } from "@/components/GamePlayer";
-import { ArrowLeft, ExternalIcon, GitHubIcon } from "@/components/icons";
+import { GameBody } from "@/components/details";
+import { ArrowLeft } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
 import { getGame, getText } from "@/lib/content";
-import { excerpt, formatDate, paragraphs } from "@/lib/format";
+import { excerpt } from "@/lib/format";
 import { abs, breadcrumbs, deanPerson, JsonLd } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/games/[slug]">): Promise<Metadata> {
@@ -30,8 +29,6 @@ export default function GamePage({ params }: PageProps<"/games/[slug]">) {
     </Suspense>
   );
 }
-
-const LABEL = "text-fg-faint text-[10.5px] font-bold tracking-[0.12em] uppercase";
 
 async function GameDetail({ params }: { params: Promise<{ slug: string }> }) {
   const [game, text] = await Promise.all([getGame((await params).slug), getText()]);
@@ -75,55 +72,7 @@ async function GameDetail({ params }: { params: Promise<{ slug: string }> }) {
         </h1>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <div className="st-sub">
-          {game.playUrl ? (
-            <GamePlayer url={game.playUrl} title={game.title} />
-          ) : (
-            <div className="rf-card relative aspect-video overflow-hidden [container-type:inline-size]">
-              <Cover src={game.coverUrl} title={game.title} />
-            </div>
-          )}
-          {game.description && (
-            <div className="rf-prose mt-8 max-w-[60ch]">
-              {paragraphs(game.description).map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <aside className="rf-card st-dock divide-sep h-fit divide-y">
-          <div className="p-5">
-            <p className={LABEL}>Platform</p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {game.platforms.map((p) => (
-                <span key={p} className="rf-chip">
-                  {p}
-                </span>
-              ))}
-            </div>
-          </div>
-          {game.releaseDate && (
-            <div className="p-5">
-              <p className={LABEL}>Released</p>
-              <p className="text-fg mt-2 text-sm font-medium">{formatDate(game.releaseDate)}</p>
-            </div>
-          )}
-          <div className="flex flex-col gap-2 p-5">
-            {game.playUrl && !game.playUrl.includes("github.io") && (
-              <a href={game.playUrl} target="_blank" rel="noreferrer" className="rf-btn rf-btn-primary rf-btn-md w-full">
-                <ExternalIcon /> Get the game
-              </a>
-            )}
-            {game.sourceUrl && (
-              <a href={game.sourceUrl} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md w-full">
-                <GitHubIcon /> See the code
-              </a>
-            )}
-          </div>
-        </aside>
-      </div>
+      <GameBody game={game} />
     </Stage>
   );
 }

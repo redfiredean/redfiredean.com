@@ -21,7 +21,7 @@ export default async function GamesPage() {
           itemListElement: games.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/games/${x.slug}`), name: x.title })),
         }}
       />
-      <PageHeader title="Games" intro={text["games.intro"]} />
+      <PageHeader section="/games" title="Games" intro={text["games.intro"]} />
       <section className="mx-auto max-w-[1100px] px-8 max-md:px-4">
         {games.length ? (
           <CardGrid>

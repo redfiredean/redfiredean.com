@@ -1,18 +1,19 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Game, Review, Video } from "@/db/schema";
 import { excerpt, formatDate, youtubeThumb } from "@/lib/format";
+import { getVideoStats } from "@/lib/video-stats";
 import { Cover } from "./Cover";
-import { PlayIcon } from "./icons";
+import { EyeIcon, HeartIcon } from "./icons";
 import { Stage } from "./Stage";
 import { Stars } from "./Stars";
 
 const item = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** A staged grid: its cards cascade in once it's on screen. */
+/** A staged grid: each card cascades in as it comes on screen. */
 export function CardGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <Stage as="div" threshold={0.1} className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>
+    <Stage as="div" items className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>
       {children}
     </Stage>
   );
@@ -26,9 +27,6 @@ export function GameCard({ game, i = 0 }: { game: Game; i?: number }) {
     <Link href={`/games/${game.slug}`} className={CARD} style={item(i)}>
       <div className="relative aspect-[16/10] overflow-hidden [container-type:inline-size]">
         <Cover src={game.coverUrl} title={game.title} />
-        <span className="absolute right-3 bottom-3 grid size-11 scale-90 place-items-center rounded-full bg-[image:var(--grad-press)] text-white opacity-0 shadow-glow transition-[opacity,scale] duration-300 ease-spring group-hover:scale-100 group-hover:opacity-100">
-          <PlayIcon size={18} />
-        </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex flex-wrap gap-1.5">
@@ -54,18 +52,38 @@ export function VideoCard({ video, i = 0 }: { video: Video; i?: number }) {
       <div className="relative aspect-video overflow-hidden bg-black">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={youtubeThumb(video.youtubeId)} alt="" loading="lazy" className="rf-zoom absolute inset-0 h-full w-full scale-[1.02] object-cover" />
-        <span className="absolute inset-0 grid place-items-center">
-          <span className="grid size-14 place-items-center rounded-full bg-[image:var(--grad-press)] text-white shadow-glow transition-[scale] duration-300 ease-spring group-hover:scale-110">
-            <PlayIcon size={22} />
-          </span>
-        </span>
         {video.isShort && <span className="rf-chip absolute top-3 left-3 bg-black/60 text-white">Short</span>}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-5">
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <Suspense fallback={<div className="h-[22px]" />}>
+          <VideoPills id={video.youtubeId} />
+        </Suspense>
         <h3 className="text-fg text-[15px] leading-snug font-semibold">{video.title}</h3>
         {video.publishedAt && <p className={META}>{formatDate(video.publishedAt)}</p>}
       </div>
     </Link>
+  );
+}
+
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Views and likes as chips, like a game card's platforms. Hidden until known. */
+async function VideoPills({ id }: { id: string }) {
+  const stats = await getVideoStats(id);
+  const pills = [
+    stats?.views != null && { Icon: EyeIcon, text: `${compact.format(stats.views)} ${stats.views === 1 ? "view" : "views"}` },
+    stats?.likes != null && { Icon: HeartIcon, text: `${compact.format(stats.likes)} ${stats.likes === 1 ? "like" : "likes"}` },
+  ].filter(Boolean) as { Icon: typeof EyeIcon; text: string }[];
+  if (!pills.length) return <div className="h-[22px]" />;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {pills.map(({ Icon, text }) => (
+        <span key={text} className="rf-chip">
+          <Icon size={12} />
+          {text}
+        </span>
+      ))}
+    </div>
   );
 }
 
