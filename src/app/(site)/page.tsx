@@ -48,10 +48,10 @@ export default async function HomePage() {
           >
             <div className="relative aspect-[4/3] [container-type:inline-size]">
               <Cover src={featured.coverUrl} title={featured.title} />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/5" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
                 <div>
-                  <p className="eyebrow">Newest game</p>
+                  <p className="eyebrow">Featured game</p>
                   <p className="font-display mt-1 text-2xl font-extrabold text-white sm:text-3xl">
                     {featured.title}
                   </p>
