@@ -1,26 +1,294 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Red Fire — a port of ScreenSpace's "Graphite" soft-contrast dark system,
+   re-accented from purple to fire red. Same structure: a DIALS block the
+   palette derives from, three separation channels (edge = container,
+   sep = divider, wash = translucent plane), Poppins display + Geist text.
+   Retune at the dials, never below.
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* ---- DIALS ---- */
+  --h: 30; /* neutral hue, leaned warm toward the accent */
+  --c: 0.005;
+  --l-bg: 0.165;
+  --l-field: 0.145;
+  --l-s1: 0.205;
+  --l-s2: 0.245;
+  --l-s3: 0.285;
+  --l-t1: 0.9;
+  --l-t2: 0.75;
+  --l-t3: 0.62;
+  --l-t4: 0.5;
+  --accent-l: 0.66;
+  --accent-c: 0.215;
+  --accent-h: 28;
+  --tint: #fff;
+  --wash-k: 1;
+
+  /* ---- Planes ---- */
+  --bg: oklch(var(--l-bg) var(--c) var(--h));
+  --bg-deep: oklch(calc(var(--l-bg) - 0.035) var(--c) var(--h));
+  --surface: oklch(var(--l-s1) var(--c) var(--h));
+  --surface-2: oklch(var(--l-s2) var(--c) var(--h));
+  --surface-3: oklch(var(--l-s3) var(--c) var(--h));
+  --field: oklch(var(--l-field) var(--c) var(--h));
+
+  /* ---- Wash ladder; every line is a rung of it ---- */
+  --wash-2: color-mix(in oklab, var(--tint) calc(3.2% * var(--wash-k)), transparent);
+  --wash-3: color-mix(in oklab, var(--tint) calc(5.5% * var(--wash-k)), transparent);
+  --wash-4: color-mix(in oklab, var(--tint) calc(8% * var(--wash-k)), transparent);
+  --wash-5: color-mix(in oklab, var(--tint) calc(12% * var(--wash-k)), transparent);
+  --edge: var(--wash-4);
+  --edge-strong: var(--wash-5);
+  --sep: var(--wash-3);
+
+  /* ---- Text ---- */
+  --text: oklch(var(--l-t1) 0.004 var(--h));
+  --text-dim: oklch(var(--l-t2) 0.004 var(--h));
+  --text-muted: oklch(var(--l-t3) 0.006 var(--h));
+  --text-faint: oklch(var(--l-t4) 0.006 var(--h));
+
+  /* ---- Accent + brand ---- */
+  --accent: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
+  --accent-bright: oklch(calc(var(--accent-l) + 0.08) calc(var(--accent-c) - 0.02) calc(var(--accent-h) + 14));
+  --accent-deep: oklch(calc(var(--accent-l) - 0.16) calc(var(--accent-c) + 0.02) calc(var(--accent-h) - 4));
+  --brand-from: #ff6a3d;
+  --brand-to: #e5142e;
+  --grad-brand: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  --grad-text: linear-gradient(100deg, #ffb35c 0%, var(--brand-from) 40%, var(--brand-to) 100%);
+  --accent-wash: color-mix(in oklab, var(--accent) 12%, transparent);
+  --accent-wash-strong: color-mix(in oklab, var(--accent) 20%, transparent);
+
+  --success: oklch(0.8 0.16 150);
+  --star: oklch(0.84 0.16 80);
+  --danger: oklch(0.7 0.17 22);
+
+  /* ---- Shape + motion ---- */
+  --r-chip: 6px;
+  --r-btn: 10px;
+  --r-card: 14px;
+  --r-panel: 18px;
+  --shadow-card: 0 20px 60px rgb(0 0 0 / 0.45);
+  --ease-rise: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-field: var(--field);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-sep: var(--sep);
+  --color-wash-2: var(--wash-2);
+  --color-wash-3: var(--wash-3);
+  --color-wash-4: var(--wash-4);
+  --color-text: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
+  --color-accent-wash: var(--accent-wash);
+  --color-star: var(--star);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --radius-chip: var(--r-chip);
+  --radius-btn: var(--r-btn);
+  --radius-card: var(--r-card);
+  --radius-panel: var(--r-panel);
+  --font-display: var(--font-poppins), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease-rise: var(--ease-rise);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg-deep);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Ember glow behind the top of every public page. Mood, not contrast. */
+.atmos {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, color-mix(in oklab, var(--brand-to) 16%, transparent), transparent 70%),
+    radial-gradient(50rem 26rem at 95% -5%, color-mix(in oklab, var(--brand-from) 10%, transparent), transparent 70%);
+}
+.atmos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--wash-3) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 55%);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand-to) 45%, transparent);
+}
+
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    background: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-fire {
+    background: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--edge);
+    border-radius: var(--r-card);
+  }
+
+  .card-link {
+    transition:
+      transform 0.35s var(--ease-rise),
+      border-color 0.2s,
+      background 0.2s;
+  }
+  @media (hover: hover) {
+    .card-link:hover {
+      transform: translateY(-3px);
+      border-color: var(--edge-strong);
+      background: color-mix(in oklab, var(--surface) 70%, var(--surface-2));
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.15rem;
+    border-radius: var(--r-btn);
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition:
+      filter 0.15s,
+      background 0.15s,
+      border-color 0.15s,
+      transform 0.1s;
+    user-select: none;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .btn-primary {
+    background: var(--grad-brand);
+    color: #fff;
+    box-shadow:
+      0 8px 24px color-mix(in oklab, var(--brand-to) 30%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.18);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+  }
+  .btn-secondary {
+    background: var(--surface);
+    border: 0.5px solid var(--edge-strong);
+    color: var(--text);
+  }
+  .btn-secondary:hover {
+    background: var(--surface-2);
+  }
+  .btn-ghost {
+    color: var(--text-dim);
+  }
+  .btn-ghost:hover {
+    background: var(--wash-3);
+    color: var(--text);
+  }
+  .btn-danger {
+    background: color-mix(in oklab, var(--danger) 14%, transparent);
+    color: var(--danger);
+    border: 0.5px solid color-mix(in oklab, var(--danger) 35%, transparent);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--r-chip);
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--wash-3);
+    border: 0.5px solid var(--edge);
+    color: var(--text-dim);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--r-btn);
+    background: var(--field);
+    border: 0.5px solid var(--edge-strong);
+    color: var(--text);
+    /* 16px+ stops iOS Safari zooming the page when a field gets focus. */
+    font-size: 1.0625rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+  }
+  textarea.field {
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  .prose-rf p {
+    color: var(--text-dim);
+    line-height: 1.75;
+    font-size: 1.075rem;
+  }
+  .prose-rf p + p {
+    margin-top: 1.1em;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
