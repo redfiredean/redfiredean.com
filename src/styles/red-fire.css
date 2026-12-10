@@ -1,0 +1,329 @@
+/* ============================================================
+   Red Fire — the handful of shared recipes this site composes, each copied
+   from a ScreenSpace AI primitive and named after it. Tokens only: every
+   colour, radius, shadow and curve reads from tokens.css, so the red comes
+   from the dials there and nowhere else.
+   ============================================================ */
+
+/* Upstream tokens the admin's (older) kit copy predates, taken from
+   screenspace-ai/src/styles/tokens.css as written there. */
+:root {
+  --ground-solid: var(--bg-deep);
+  --home-card: color-mix(in oklab, var(--tint) 4%, var(--bg-deep));
+  --control: var(--surface);
+  --control-edge: var(--edge-strong);
+  --input: #131316;
+  --input-edge: var(--surface-2);
+  --grad-press: linear-gradient(
+    135deg,
+    var(--brand-from),
+    color-mix(in oklab, var(--brand-to) 80%, var(--bg))
+  );
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+@layer components {
+  /* PageFrame's eyebrow (screenspace-admin `page-frame.tsx`). */
+  .rf-eyebrow {
+    width: fit-content;
+    background-image: var(--grad-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Button (`ui/button.tsx`): pill, semibold, tracked; primary is the press
+     gradient on the house glow and lifts a pixel on hover. */
+  .rf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    user-select: none;
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background-origin: border-box;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    height: 46px; /* `lg` — the size every touch target here uses */
+    padding: 0 2rem;
+    font-size: 14px;
+    transition:
+      color 0.15s ease-out,
+      border-color 0.15s ease-out,
+      background 0.15s ease-out,
+      box-shadow 0.15s ease-out,
+      translate 0.15s ease-out,
+      opacity 0.15s ease-out,
+      filter 0.15s ease-out;
+  }
+  .rf-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .rf-btn:active {
+    translate: 0 1px;
+  }
+  .rf-btn:disabled {
+    pointer-events: none;
+    opacity: 0.55;
+  }
+  .rf-btn-md {
+    height: 36px;
+    padding: 0 1rem;
+    font-size: 12.5px;
+  }
+  .rf-btn-primary {
+    background-image: var(--grad-press);
+    color: #fff;
+    box-shadow: var(--glow-primary);
+  }
+  .rf-btn-primary:hover {
+    translate: 0 -1px;
+    box-shadow: var(--glow-primary-hover);
+  }
+  .rf-btn-secondary {
+    background: var(--control);
+    border-color: var(--control-edge);
+    color: var(--text);
+  }
+  .rf-btn-secondary:hover {
+    border-color: var(--text-faint);
+    background: var(--surface-2);
+  }
+  .rf-btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .rf-btn-ghost:hover {
+    background: var(--wash-3);
+    color: var(--text);
+  }
+  .rf-btn-danger {
+    background: transparent;
+    border-color: var(--edge);
+    color: var(--danger);
+  }
+  .rf-btn-danger:hover {
+    color: var(--danger-soft);
+    border-color: color-mix(in oklab, var(--danger) 50%, transparent);
+    background: color-mix(in oklab, var(--danger) 12%, transparent);
+  }
+
+  /* Field (`ui/field.tsx`). 15px rather than 13px: Dean edits on an iPad, and
+     the admin also pins the viewport scale (NoFocusZoom's job upstream). */
+  .rf-field {
+    width: 100%;
+    background: var(--input);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    border: 1px solid var(--input-edge);
+    border-radius: var(--r-btn);
+    padding: 0.7rem 0.85rem;
+    transition:
+      border-color 0.15s ease-out,
+      background 0.15s ease-out;
+  }
+  .rf-field::placeholder {
+    color: var(--text-faint);
+  }
+  .rf-field:focus {
+    border-color: var(--accent);
+  }
+  textarea.rf-field {
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  /* Field label (`ui/field.tsx`). */
+  .rf-label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Card: plane 1 on the container edge, rising on the house spring. */
+  .rf-card {
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    border-radius: var(--r-card);
+  }
+  .rf-card-link {
+    transition:
+      translate 0.5s var(--spring),
+      border-color 0.2s ease-out,
+      background 0.2s ease-out,
+      box-shadow 0.3s ease-out;
+  }
+  @media (hover: hover) {
+    .rf-card-link:hover {
+      translate: 0 -4px;
+      border-color: var(--edge-strong);
+      background: var(--surface-raised);
+      box-shadow: var(--shadow-card);
+    }
+    .rf-card-link:hover .rf-zoom {
+      scale: 1.04;
+    }
+  }
+  .rf-zoom {
+    transition: scale 0.7s var(--spring-soft);
+  }
+
+  /* Chip: the badge rung. */
+  .rf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 22px;
+    padding: 0 0.6rem;
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: var(--wash-3);
+    color: var(--text-dim);
+  }
+
+  .rf-prose p {
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+  .rf-prose p + p {
+    margin-top: 1.1em;
+  }
+
+  /* A headline that arrives word by word: each word is a span carrying a
+     staggered delay on the kit's `word-in` keyframe (globals.css). */
+  .rf-word {
+    animation: word-in 0.7s var(--spring-soft) both;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* ============================================================
+   THE STAGE — the keynote's staged entrance (design/home/keynote:178),
+   ported as written: eyebrow → words → sub → dock, fired once per section
+   the first time a quarter of it is on screen (`<Stage>`). Grid items join
+   the same run as a cascade. Gated on `html.js` so a section is never left
+   invisible when the observer doesn't run.
+   ============================================================ */
+.js .rf-stage .w {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.55em);
+  transition:
+    opacity 0.24s var(--spring-soft),
+    transform 0.24s var(--spring-soft);
+}
+.js .rf-stage .st-eyebrow,
+.js .rf-stage .st-sub,
+.js .rf-stage .st-dock,
+.js .rf-stage .st-item {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.24s var(--spring-soft),
+    transform 0.24s var(--spring-soft);
+}
+.js .rf-stage.is-on .w {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--spring-soft),
+    transform 0.75s var(--spring);
+  transition-delay: calc(140ms + var(--wi) * 62ms);
+}
+.js .rf-stage.is-on .st-eyebrow {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s var(--spring-soft),
+    transform 0.6s var(--spring);
+  transition-delay: 60ms;
+}
+.js .rf-stage.is-on .st-sub {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--spring-soft),
+    transform 0.7s var(--spring);
+  transition-delay: 420ms;
+}
+.js .rf-stage.is-on .st-dock {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--spring-soft),
+    transform 0.7s var(--spring);
+  transition-delay: 530ms;
+}
+.js .rf-stage.is-on .st-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--spring-soft),
+    transform 0.8s var(--spring);
+  transition-delay: calc(var(--st-base, 120ms) + var(--i, 0) * 70ms);
+}
+/* A card that has arrived hands its transform back to the hover lift. */
+.js .rf-stage.is-on .st-item.rf-card-link {
+  transition:
+    opacity 0.5s var(--spring-soft),
+    transform 0.8s var(--spring),
+    translate 0.5s var(--spring),
+    border-color 0.2s ease-out,
+    background 0.2s ease-out,
+    box-shadow 0.3s ease-out;
+  transition-delay:
+    calc(var(--st-base, 120ms) + var(--i, 0) * 70ms),
+    calc(var(--st-base, 120ms) + var(--i, 0) * 70ms),
+    0s, 0s, 0s, 0s;
+}
+
+/* The keynote's display headline (`.kn-pg h2`). */
+.rf-display {
+  font-size: clamp(44px, 6.6vw, 82px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .rf-stage .w,
+  .js .rf-stage .st-eyebrow,
+  .js .rf-stage .st-sub,
+  .js .rf-stage .st-dock,
+  .js .rf-stage .st-item {
+    opacity: 1;
+    transform: none;
+  }
+}

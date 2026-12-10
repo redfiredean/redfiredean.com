@@ -5,7 +5,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <AdminHeader />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 pt-8 pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-[860px] flex-1 px-8 pt-12 pb-28 max-md:px-4 max-md:pt-6">{children}</main>
     </>
   );
 }

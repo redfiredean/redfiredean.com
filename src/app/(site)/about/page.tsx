@@ -1,19 +1,20 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { FlameMark, GitHubIcon, YouTubeIcon } from "@/components/icons";
+import { Stage, Words } from "@/components/Stage";
 import { getGames, getReviews, getText, getVideos } from "@/lib/content";
 import { paragraphs } from "@/lib/format";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = {
+  title: "About",
+  description: "Who Red Fire Dean is: a young game developer and YouTuber.",
+  alternates: { canonical: "/about" },
+};
 
 export default async function AboutPage() {
-  const [text, games, videos, reviews] = await Promise.all([
-    getText(),
-    getGames(),
-    getVideos(),
-    getReviews(),
-  ]);
+  const [text, games, videos, reviews] = await Promise.all([getText(), getGames(), getVideos(), getReviews()]);
   const photo = text["about.photo"];
   const stats = [
     { n: games.length, label: games.length === 1 ? "Game built" : "Games built", href: "/games" as const },
@@ -22,48 +23,57 @@ export default async function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-12 sm:px-8 sm:pt-20">
-      <p className="eyebrow">Red Fire</p>
-      <h1 className="font-display mt-2 text-5xl font-extrabold sm:text-7xl">About</h1>
+    <Stage className="mx-auto max-w-[1100px] px-8 pt-20 max-md:px-4 max-md:pt-12">
+      <p className="rf-eyebrow st-eyebrow">Red Fire</p>
+      <h1 className="rf-display text-fg mt-3">
+        <Words text="About" />
+      </h1>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-16">
-        <div>
-          <h2 className="font-display text-3xl font-bold sm:text-4xl">{text["about.title"]}</h2>
-          <div className="prose-rf mt-6 max-w-2xl">
+      <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_22rem] lg:gap-16">
+        <div className="st-sub">
+          <h2 className="text-fg text-[38px] leading-[1.1] font-bold tracking-[-0.02em] max-md:text-[30px]">
+            {text["about.title"]}
+          </h2>
+          <div className="rf-prose mt-6 max-w-[60ch]">
             {paragraphs(text["about.body"]).map((p, i) => (
               <p key={i}>{p}</p>
             ))}
           </div>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href={text["links.youtube"]} target="_blank" rel="noreferrer" className="btn btn-primary">
-              <YouTubeIcon size={20} /> YouTube
+            <a href={text["links.youtube"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-primary">
+              <YouTubeIcon /> YouTube
             </a>
-            <a href={text["links.github"]} target="_blank" rel="noreferrer" className="btn btn-secondary">
-              <GitHubIcon size={18} /> GitHub
+            <a href={text["links.github"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary">
+              <GitHubIcon /> GitHub
             </a>
           </div>
         </div>
 
         <aside className="space-y-4">
-          <div className="card relative aspect-square overflow-hidden">
+          <div className="rf-card st-item relative aspect-square overflow-hidden shadow-card" style={{ "--st-base": "500ms" } as CSSProperties}>
             {photo ? (
               <img src={photo} alt="Dean" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
-              <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_70%,color-mix(in_oklab,var(--brand-to)_35%,transparent),transparent_70%)]">
+              <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_75%,color-mix(in_oklab,var(--brand-to)_35%,transparent),transparent_70%)]">
                 <FlameMark size={140} />
               </div>
             )}
           </div>
           <div className="grid grid-cols-3 gap-3">
-            {stats.map((s) => (
-              <Link key={s.label} href={s.href} className="card card-link p-3 text-center">
-                <p className="font-display text-fire text-3xl font-extrabold">{s.n}</p>
-                <p className="mt-0.5 text-xs text-text-muted">{s.label}</p>
+            {stats.map((s, i) => (
+              <Link
+                key={s.label}
+                href={s.href}
+                className="rf-card rf-card-link st-item p-3 text-center"
+                style={{ "--st-base": "640ms", "--i": i } as CSSProperties}
+              >
+                <p className="rf-eyebrow mx-auto text-[30px] tracking-[-0.02em] font-extrabold normal-case">{s.n}</p>
+                <p className="text-fg-muted mt-0.5 text-[11px]">{s.label}</p>
               </Link>
             ))}
           </div>
         </aside>
       </div>
-    </div>
+    </Stage>
   );
 }

@@ -1,4 +1,4 @@
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { requireAdmin } from "@/lib/admin";
 import { Shell } from "../../Shell";
 import { ReviewForm } from "../ReviewForm";
@@ -8,7 +8,9 @@ export default async function NewReview() {
   return (
     <Shell>
       <AdminTitle title="New review" back={{ href: "/admin/reviews", label: "Reviews" }} />
-      <ReviewForm />
+      <AdminBody>
+        <ReviewForm />
+      </AdminBody>
     </Shell>
   );
 }

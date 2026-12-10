@@ -11,9 +11,9 @@ export function AddVideo() {
     if (state?.ok) form.current?.reset();
   }, [state]);
   return (
-    <form ref={form} action={action} className="card p-4">
+    <form ref={form} action={action} className="rf-card p-4">
       <label className="block">
-        <span className="mb-2 block font-semibold">Add an older video by its link</span>
+        <span className="rf-label">Add an older video by its link</span>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             name="url"
@@ -21,15 +21,15 @@ export function AddVideo() {
             inputMode="url"
             placeholder="Paste a YouTube link"
             required
-            className="field"
+            className="rf-field"
           />
-          <button type="submit" className="btn btn-secondary min-h-12" disabled={pending}>
-            <PlusIcon size={18} /> {pending ? "Adding…" : "Add"}
+          <button type="submit" className="rf-btn rf-btn-secondary" disabled={pending}>
+            <PlusIcon /> {pending ? "Adding…" : "Add"}
           </button>
         </div>
       </label>
       {state && (
-        <p className={`mt-2 font-semibold ${state.error ? "text-danger" : "text-success"}`}>
+        <p className={`mt-2 text-[13px] font-semibold ${state.error ? "text-danger" : "text-success"}`}>
           {state.error ?? state.message}
         </p>
       )}

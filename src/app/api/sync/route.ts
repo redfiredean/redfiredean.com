@@ -1,6 +1,8 @@
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { pingIndexNow } from "@/lib/indexnow";
 import { CONTENT_TAG } from "@/lib/content";
-import { changed, runSync } from "@/lib/sync";
+import { changed, changedPaths, runSync } from "@/lib/sync";
 
 /**
  * POST: fired by the site's background beacon and by the /publish-game skill.
@@ -9,7 +11,10 @@ import { changed, runSync } from "@/lib/sync";
  */
 export async function POST() {
   const result = await runSync();
-  if (changed(result)) revalidateTag(CONTENT_TAG, { expire: 0 });
+  if (changed(result)) {
+    revalidateTag(CONTENT_TAG, { expire: 0 });
+    after(() => pingIndexNow(changedPaths(result)));
+  }
   return Response.json(result);
 }
 
@@ -19,6 +24,9 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   const result = await runSync({ force: true });
-  if (changed(result)) revalidateTag(CONTENT_TAG, { expire: 0 });
+  if (changed(result)) {
+    revalidateTag(CONTENT_TAG, { expire: 0 });
+    after(() => pingIndexNow(changedPaths(result)));
+  }
   return Response.json(result);
 }

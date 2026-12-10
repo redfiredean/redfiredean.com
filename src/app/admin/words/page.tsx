@@ -1,4 +1,4 @@
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { db, settings } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import { TEXT_DEFAULTS } from "@/lib/site";
@@ -12,9 +12,10 @@ export default async function AdminWords() {
   for (const r of rows) if (!r.key.startsWith("_")) values[r.key] = r.value;
   return (
     <Shell>
-      <AdminTitle title="Words" back={{ href: "/admin", label: "Home" }} />
-      <p className="-mt-4 mb-6 text-text-muted">Change any text on your site, then hit Save.</p>
-      <WordsForm values={values} />
+      <AdminTitle title="Words" back={{ href: "/admin", label: "Home" }} description="Change any text on your site, then hit Save." />
+      <AdminBody>
+        <WordsForm values={values} />
+      </AdminBody>
     </Shell>
   );
 }

@@ -3,6 +3,7 @@
 import { asc, desc, eq, min } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { db, games, reviews, settings, videos } from "@/db";
 import { requireAdmin } from "@/lib/admin";
@@ -15,7 +16,14 @@ import {
 import { CONTENT_TAG } from "@/lib/content";
 import { parseYouTubeId, slugify, todayISO } from "@/lib/format";
 import { TEXT_GROUPS } from "@/lib/site";
-import { changed, runSync } from "@/lib/sync";
+import { pingIndexNow } from "@/lib/indexnow";
+import { changed, changedPaths, runSync } from "@/lib/sync";
+
+/** Refresh every public page, and tell Bing which ones changed. */
+function published(...paths: string[]) {
+  updateTag(CONTENT_TAG);
+  after(() => pingIndexNow([...paths, "/", "/llms.txt"]));
+}
 
 export type FormState = { ok?: boolean; error?: string; message?: string } | null;
 
@@ -72,6 +80,7 @@ export async function logout() {
 
 const TABLES = { games, videos, reviews } as const;
 type Kind = keyof typeof TABLES;
+const LIST_PATH: Record<Kind, string> = { games: "/games", videos: "/content", reviews: "/reviews" };
 
 function orderFor(kind: Kind) {
   if (kind === "videos") return [asc(videos.position), desc(videos.publishedAt)];
@@ -85,7 +94,7 @@ export async function toggleVisible(kind: Kind, id: number) {
   const [row] = await db.select({ visible: t.visible }).from(t).where(eq(t.id, id));
   if (!row) return;
   await db.update(t).set({ visible: !row.visible }).where(eq(t.id, id));
-  updateTag(CONTENT_TAG);
+  published(LIST_PATH[kind]);
 }
 
 /** Renumbers the whole list in its current order, then swaps two neighbours. */
@@ -108,7 +117,7 @@ export async function move(kind: Kind, id: number, dir: "up" | "down" | "top") {
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
   await Promise.all(ids.map((rid, pos) => db.update(t).set({ position: pos }).where(eq(t.id, rid))));
-  updateTag(CONTENT_TAG);
+  published(LIST_PATH[kind]);
 }
 
 async function topPosition(kind: Kind) {
@@ -150,11 +159,12 @@ export async function saveGame(_: FormState, fd: FormData): Promise<FormState> {
   const id = Number(fd.get("id"));
   const fields = gameFields(fd);
   if (!fields.title) return { error: "Your game needs a name." };
-  await db
+  const [row] = await db
     .update(games)
     .set({ ...fields, updatedAt: new Date() })
-    .where(eq(games.id, id));
-  updateTag(CONTENT_TAG);
+    .where(eq(games.id, id))
+    .returning({ slug: games.slug });
+  published("/games", ...(row ? [`/games/${row.slug}`] : []));
   return { ok: true, message: "Saved!" };
 }
 
@@ -162,13 +172,14 @@ export async function createGame(_: FormState, fd: FormData): Promise<FormState>
   await requireAdmin();
   const fields = gameFields(fd);
   if (!fields.title) return { error: "Your game needs a name." };
+  const slug = await uniqueSlug(games, slugify(fields.title));
   await db.insert(games).values({
     ...fields,
     releaseDate: fields.releaseDate ?? todayISO(),
-    slug: await uniqueSlug(games, slugify(fields.title)),
+    slug,
     position: await topPosition("games"),
   });
-  updateTag(CONTENT_TAG);
+  published("/games", `/games/${slug}`);
   redirect("/admin/games");
 }
 
@@ -179,7 +190,7 @@ export async function deleteGame(id: number) {
   const [row] = await db.select({ repo: games.repo }).from(games).where(eq(games.id, id));
   if (!row || row.repo) return;
   await db.delete(games).where(eq(games.id, id));
-  updateTag(CONTENT_TAG);
+  published("/games");
   redirect("/admin/games");
 }
 
@@ -198,7 +209,7 @@ export async function saveVideo(_: FormState, fd: FormData): Promise<FormState> 
       visible: fd.get("visible") === "on",
     })
     .where(eq(videos.id, id));
-  updateTag(CONTENT_TAG);
+  published("/content");
   return { ok: true, message: "Saved!" };
 }
 
@@ -228,7 +239,7 @@ export async function addVideo(_: FormState, fd: FormData): Promise<FormState> {
     publishedAt: new Date(),
     position: await topPosition("videos"),
   });
-  updateTag(CONTENT_TAG);
+  published("/content", `/content/${youtubeId}`);
   return { ok: true, message: `Added “${title}”` };
 }
 
@@ -258,13 +269,14 @@ export async function createReview(_: FormState, fd: FormData): Promise<FormStat
   const fields = reviewFields(fd);
   const problem = reviewProblem(fields);
   if (problem) return { error: problem };
+  const slug = await uniqueSlug(reviews, slugify(fields.gameTitle));
   await db.insert(reviews).values({
     ...fields,
-    slug: await uniqueSlug(reviews, slugify(fields.gameTitle)),
+    slug,
     publishedAt: todayISO(),
     position: await topPosition("reviews"),
   });
-  updateTag(CONTENT_TAG);
+  published("/reviews", `/reviews/${slug}`);
   redirect("/admin/reviews");
 }
 
@@ -274,18 +286,19 @@ export async function saveReview(_: FormState, fd: FormData): Promise<FormState>
   const fields = reviewFields(fd);
   const problem = reviewProblem(fields);
   if (problem) return { error: problem };
-  await db
+  const [row] = await db
     .update(reviews)
     .set({ ...fields, updatedAt: new Date() })
-    .where(eq(reviews.id, id));
-  updateTag(CONTENT_TAG);
+    .where(eq(reviews.id, id))
+    .returning({ slug: reviews.slug });
+  published("/reviews", ...(row ? [`/reviews/${row.slug}`] : []));
   return { ok: true, message: "Saved!" };
 }
 
 export async function deleteReview(id: number) {
   await requireAdmin();
   await db.delete(reviews).where(eq(reviews.id, id));
-  updateTag(CONTENT_TAG);
+  published("/reviews");
   redirect("/admin/reviews");
 }
 
@@ -304,7 +317,7 @@ export async function saveWords(_: FormState, fd: FormData): Promise<FormState> 
       .values(e)
       .onConflictDoUpdate({ target: settings.key, set: { value: e.value } });
   }
-  updateTag(CONTENT_TAG);
+  published("/about", "/games", "/content", "/reviews");
   return { ok: true, message: "Saved!" };
 }
 
@@ -314,7 +327,10 @@ export async function syncNow(): Promise<FormState> {
   await requireAdmin();
   const r = await runSync({ force: true });
   if (!r.ran) return { message: "Already checking. Try again in a few seconds." };
-  if (changed(r)) updateTag(CONTENT_TAG);
+  if (changed(r)) {
+    updateTag(CONTENT_TAG);
+    after(() => pingIndexNow(changedPaths(r)));
+  }
   if (r.errors.length) return { error: `Something went wrong: ${r.errors.join(", ")}` };
   const parts = [];
   if (r.newGames) parts.push(`${r.newGames} new game${r.newGames > 1 ? "s" : ""}`);

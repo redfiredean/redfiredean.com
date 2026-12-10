@@ -8,8 +8,8 @@ export function WordsForm({ values }: { values: Record<string, string> }) {
   return (
     <ActionForm action={saveWords}>
       {TEXT_GROUPS.map((group) => (
-        <fieldset key={group.title} className="card space-y-6 p-5">
-          <legend className="font-display float-left mb-1 w-full text-xl font-extrabold">{group.title}</legend>
+        <fieldset key={group.title} className="rf-card space-y-6 p-5">
+          <legend className="text-fg float-left mb-1 w-full text-[17px] font-semibold tracking-[-0.01em]">{group.title}</legend>
           {group.fields.map((f) =>
             IMAGE_KEYS.has(f.key) ? (
               <div key={f.key} className="clear-both">

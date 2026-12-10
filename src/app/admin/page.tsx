@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { count, eq } from "drizzle-orm";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { SyncButton } from "@/components/admin/SyncButton";
+import { Tiles } from "@/components/admin/Tiles";
+import { PencilIcon, PlayIcon, StarIcon, YouTubeIcon } from "@/components/icons";
 import { db, games, reviews, videos } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import { Shell } from "./Shell";
@@ -18,37 +21,26 @@ async function counts() {
 export default async function AdminHome() {
   await requireAdmin();
   const { g, v, r } = await counts();
-  const tiles = [
-    { href: "/admin/games", emoji: "🎮", title: "Games", sub: `${g.shown} showing · ${g.all - g.shown} hidden` },
-    { href: "/admin/videos", emoji: "🎬", title: "Videos", sub: `${v.shown} showing · ${v.all - v.shown} hidden` },
-    { href: "/admin/reviews", emoji: "⭐", title: "Reviews", sub: `${r.all} written` },
-    { href: "/admin/words", emoji: "✏️", title: "Words", sub: "Headlines, intros, About page" },
-  ] as const;
 
   return (
     <Shell>
-      <p className="eyebrow">Red Fire</p>
-      <h1 className="font-display mt-1 text-4xl font-extrabold">What do you want to change?</h1>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {tiles.map((t) => (
-          <Link key={t.href} href={t.href} className="card card-link flex items-center gap-4 p-5">
-            <span className="grid size-16 shrink-0 place-items-center rounded-card bg-wash-3 text-4xl">{t.emoji}</span>
-            <span>
-              <span className="font-display block text-2xl font-extrabold">{t.title}</span>
-              <span className="text-sm text-text-muted">{t.sub}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
-
-      <Link href="/admin/reviews/new" className="btn btn-primary mt-6 min-h-14 w-full text-lg">
-        ⭐ Write a new review
-      </Link>
-
-      <div className="mt-6">
-        <SyncButton />
-      </div>
+      <AdminTitle title="What do you want to change?" />
+      <AdminBody>
+        <Tiles
+          tiles={[
+            { href: "/admin/games", title: "Games", sub: `${g.shown} showing · ${g.all - g.shown} hidden`, icon: <PlayIcon /> },
+            { href: "/admin/videos", title: "Videos", sub: `${v.shown} showing · ${v.all - v.shown} hidden`, icon: <YouTubeIcon /> },
+            { href: "/admin/reviews", title: "Reviews", sub: `${r.all} written`, icon: <StarIcon /> },
+            { href: "/admin/words", title: "Words", sub: "Headlines, intros, About page", icon: <PencilIcon /> },
+          ]}
+        />
+        <Link href="/admin/reviews/new" className="rf-btn rf-btn-primary mt-6 w-full">
+          <StarIcon /> Write a new review
+        </Link>
+        <div className="mt-6">
+          <SyncButton />
+        </div>
+      </AdminBody>
     </Shell>
   );
 }

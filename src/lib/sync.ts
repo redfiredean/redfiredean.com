@@ -48,6 +48,8 @@ export type SyncResult = {
   newVideos: number;
   updatedGames: number;
   errors: string[];
+  /** Public pages that appeared or changed, for IndexNow. */
+  paths: string[];
 };
 
 async function getSetting(key: string): Promise<string | null> {
@@ -181,14 +183,18 @@ async function syncGitHub(result: SyncResult) {
             // could be a birthday card rather than a game. Start hidden.
             visible: false,
           };
+      const slug = await uniqueGameSlug(slugify(fields.title));
       await db.insert(games).values({
         ...fields,
         repo: repo.name,
-        slug: await uniqueGameSlug(slugify(fields.title)),
+        slug,
         sourceUrl: repo.html_url,
         position: await nextTopPosition(games),
       });
-      if (fields.visible) result.newGames++;
+      if (fields.visible) {
+        result.newGames++;
+        result.paths.push(`/games/${slug}`);
+      }
       continue;
     }
 
@@ -208,6 +214,7 @@ async function syncGitHub(result: SyncResult) {
           })
           .where(eq(games.id, row.id));
         result.updatedGames++;
+        if (fields.visible) result.paths.push(`/games/${row.slug}`);
         continue;
       }
     }
@@ -265,11 +272,12 @@ async function syncYouTube(result: SyncResult) {
       position: await nextTopPosition(videos),
     });
     result.newVideos++;
+    result.paths.push(`/content/${id}`);
   }
 }
 
 export async function runSync({ force = false } = {}): Promise<SyncResult> {
-  const result: SyncResult = { ran: false, newGames: 0, newVideos: 0, updatedGames: 0, errors: [] };
+  const result: SyncResult = { ran: false, newGames: 0, newVideos: 0, updatedGames: 0, errors: [], paths: [] };
   if (!(await claimSlot(force))) return result;
   result.ran = true;
   await Promise.all([
@@ -281,4 +289,12 @@ export async function runSync({ force = false } = {}): Promise<SyncResult> {
 
 export function changed(r: SyncResult) {
   return r.newGames + r.newVideos + r.updatedGames > 0;
+}
+
+/** The pages a sync touched, plus the lists and home that show them. */
+export function changedPaths(r: SyncResult): string[] {
+  if (!r.paths.length) return [];
+  const lists = new Set<string>(["/", "/llms.txt"]);
+  for (const p of r.paths) lists.add(p.startsWith("/games") ? "/games" : "/content");
+  return [...r.paths, ...lists];
 }

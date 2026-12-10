@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, desc } from "drizzle-orm";
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { ListRow } from "@/components/admin/ListRow";
 import { Cover } from "@/components/Cover";
 import { PlusIcon } from "@/components/icons";
@@ -15,11 +15,12 @@ export default async function AdminReviews() {
   return (
     <Shell>
       <AdminTitle title="Reviews" back={{ href: "/admin", label: "Home" }} />
-      <Link href="/admin/reviews/new" className="btn btn-primary mb-6 min-h-14 w-full text-lg">
-        <PlusIcon size={20} /> Write a new review
+      <AdminBody>
+      <Link href="/admin/reviews/new" className="rf-btn rf-btn-primary mb-6 w-full">
+        <PlusIcon /> Write a new review
       </Link>
       {rows.length === 0 && (
-        <p className="card p-8 text-center text-text-muted">No reviews yet. Write your first one!</p>
+        <p className="rf-card text-fg-muted p-8 text-center text-sm">No reviews yet. Write your first one!</p>
       )}
       <ul className="space-y-3">
         {rows.map((r, i) => (
@@ -27,6 +28,7 @@ export default async function AdminReviews() {
             key={r.id}
             kind="reviews"
             id={r.id}
+            i={i}
             visible={r.visible}
             title={r.gameTitle}
             subtitle={<Stars rating={r.rating} size={14} />}
@@ -37,6 +39,7 @@ export default async function AdminReviews() {
           />
         ))}
       </ul>
+      </AdminBody>
     </Shell>
   );
 }

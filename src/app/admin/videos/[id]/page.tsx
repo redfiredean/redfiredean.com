@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { db, videos } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import { youtubeThumb } from "@/lib/format";
@@ -16,10 +16,12 @@ export default async function EditVideo({ params }: PageProps<"/admin/videos/[id
   return (
     <Shell>
       <AdminTitle title="Edit video" back={{ href: "/admin/videos", label: "Videos" }} />
-      <div className="card relative mb-8 aspect-video max-w-md overflow-hidden">
-        <img src={youtubeThumb(video.youtubeId)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      </div>
-      <VideoForm video={video} />
+      <AdminBody>
+        <div className="rf-card relative mb-8 aspect-video max-w-md overflow-hidden">
+          <img src={youtubeThumb(video.youtubeId)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+        <VideoForm video={video} />
+      </AdminBody>
     </Shell>
   );
 }

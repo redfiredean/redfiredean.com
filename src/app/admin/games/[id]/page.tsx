@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { db, games } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import { Shell } from "../../Shell";
@@ -15,12 +15,14 @@ export default async function EditGame({ params }: PageProps<"/admin/games/[id]"
     <Shell>
       <AdminTitle title={game.title} back={{ href: "/admin/games", label: "Games" }}>
         {game.visible && (
-          <a href={`/games/${game.slug}`} target="_blank" className="btn btn-ghost">
+          <a href={`/games/${game.slug}`} target="_blank" className="rf-btn rf-btn-ghost rf-btn-md">
             View on site →
           </a>
         )}
       </AdminTitle>
-      <GameForm game={game} />
+      <AdminBody>
+        <GameForm game={game} />
+      </AdminBody>
     </Shell>
   );
 }

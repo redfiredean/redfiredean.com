@@ -1,294 +1,784 @@
-@import "tailwindcss";
+/* RED FIRE: ScreenSpace AI's globals.css, vendored byte-for-byte from screenspace-admin's synced kit (screenspace-ai@8a4140d4). Red Fire's own additions live in red-fire.css, imported at the top. */
+@import "tailwindcss" source(none);
+@import "../styles/tokens.css";
+@import "../styles/red-fire.css";
+
+/* Auto-source detection is OFF deliberately. Tailwind v4 otherwise scans every
+   non-gitignored file in the project, which here means the design/ prototypes
+   AND the markdown in feature-docs/ + the repo root -- and it reads prose as
+   class names (the word "block" in a sentence mints a .block utility). src/ is
+   the only place app markup lives, so it is the only registered source. */
+@source "../";
 
 /* ============================================================
-   Red Fire — a port of ScreenSpace's "Graphite" soft-contrast dark system,
-   re-accented from purple to fire red. Same structure: a DIALS block the
-   palette derives from, three separation channels (edge = container,
-   sep = divider, wash = translucent plane), Poppins display + Geist text.
-   Retune at the dials, never below.
+   EVERYTHING BELOW IS IN @layer base — ON PURPOSE.
+
+   Tailwind v4 emits its utilities inside `@layer utilities`, and in the
+   cascade an UNLAYERED rule beats a layered one no matter how weak its
+   selector. The bill for that arrived as `[data-tip] { position: relative }`,
+   which silently overrode `.absolute` on every tooltip host: the audio
+   scrubber's segments were `absolute` in the markup, `relative` in the computed
+   style, and so collapsed to 0x0 and vanished. Specificity tricks like :where()
+   cannot fix that, because layers outrank specificity. That particular rule is
+   gone — the bubble is portalled now and anchors nothing — but the reason it
+   cost a day is a property of the cascade, not of tooltips.
+
+   Declaring these as `base` puts them below `utilities` in the layer order,
+   which is where app-level defaults belong: they set the ground, and any
+   utility written at a call site overrides them.
    ============================================================ */
 
-:root {
-  /* ---- DIALS ---- */
-  --h: 30; /* neutral hue, leaned warm toward the accent */
-  --c: 0.005;
-  --l-bg: 0.165;
-  --l-field: 0.145;
-  --l-s1: 0.205;
-  --l-s2: 0.245;
-  --l-s3: 0.285;
-  --l-t1: 0.9;
-  --l-t2: 0.75;
-  --l-t3: 0.62;
-  --l-t4: 0.5;
-  --accent-l: 0.66;
-  --accent-c: 0.215;
-  --accent-h: 28;
-  --tint: #fff;
-  --wash-k: 1;
+@layer base {
+  /* ============================================================
+     Base
+     ============================================================ */
 
-  /* ---- Planes ---- */
-  --bg: oklch(var(--l-bg) var(--c) var(--h));
-  --bg-deep: oklch(calc(var(--l-bg) - 0.035) var(--c) var(--h));
-  --surface: oklch(var(--l-s1) var(--c) var(--h));
-  --surface-2: oklch(var(--l-s2) var(--c) var(--h));
-  --surface-3: oklch(var(--l-s3) var(--c) var(--h));
-  --field: oklch(var(--l-field) var(--c) var(--h));
+  html {
+    color-scheme: dark;
+  }
 
-  /* ---- Wash ladder; every line is a rung of it ---- */
-  --wash-2: color-mix(in oklab, var(--tint) calc(3.2% * var(--wash-k)), transparent);
-  --wash-3: color-mix(in oklab, var(--tint) calc(5.5% * var(--wash-k)), transparent);
-  --wash-4: color-mix(in oklab, var(--tint) calc(8% * var(--wash-k)), transparent);
-  --wash-5: color-mix(in oklab, var(--tint) calc(12% * var(--wash-k)), transparent);
-  --edge: var(--wash-4);
-  --edge-strong: var(--wash-5);
-  --sep: var(--wash-3);
-
-  /* ---- Text ---- */
-  --text: oklch(var(--l-t1) 0.004 var(--h));
-  --text-dim: oklch(var(--l-t2) 0.004 var(--h));
-  --text-muted: oklch(var(--l-t3) 0.006 var(--h));
-  --text-faint: oklch(var(--l-t4) 0.006 var(--h));
-
-  /* ---- Accent + brand ---- */
-  --accent: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
-  --accent-bright: oklch(calc(var(--accent-l) + 0.08) calc(var(--accent-c) - 0.02) calc(var(--accent-h) + 14));
-  --accent-deep: oklch(calc(var(--accent-l) - 0.16) calc(var(--accent-c) + 0.02) calc(var(--accent-h) - 4));
-  --brand-from: #ff6a3d;
-  --brand-to: #e5142e;
-  --grad-brand: linear-gradient(135deg, var(--brand-from), var(--brand-to));
-  --grad-text: linear-gradient(100deg, #ffb35c 0%, var(--brand-from) 40%, var(--brand-to) 100%);
-  --accent-wash: color-mix(in oklab, var(--accent) 12%, transparent);
-  --accent-wash-strong: color-mix(in oklab, var(--accent) 20%, transparent);
-
-  --success: oklch(0.8 0.16 150);
-  --star: oklch(0.84 0.16 80);
-  --danger: oklch(0.7 0.17 22);
-
-  /* ---- Shape + motion ---- */
-  --r-chip: 6px;
-  --r-btn: 10px;
-  --r-card: 14px;
-  --r-panel: 18px;
-  --shadow-card: 0 20px 60px rgb(0 0 0 / 0.45);
-  --ease-rise: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-bg-deep: var(--bg-deep);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --color-field: var(--field);
-  --color-edge: var(--edge);
-  --color-edge-strong: var(--edge-strong);
-  --color-sep: var(--sep);
-  --color-wash-2: var(--wash-2);
-  --color-wash-3: var(--wash-3);
-  --color-wash-4: var(--wash-4);
-  --color-text: var(--text);
-  --color-text-dim: var(--text-dim);
-  --color-text-muted: var(--text-muted);
-  --color-text-faint: var(--text-faint);
-  --color-accent: var(--accent);
-  --color-accent-bright: var(--accent-bright);
-  --color-accent-wash: var(--accent-wash);
-  --color-star: var(--star);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
-  --radius-chip: var(--r-chip);
-  --radius-btn: var(--r-btn);
-  --radius-card: var(--r-card);
-  --radius-panel: var(--r-panel);
-  --font-display: var(--font-poppins), -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, sans-serif;
-  --ease-rise: var(--ease-rise);
-}
-
-html {
-  background: var(--bg-deep);
-  color-scheme: dark;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  background: var(--bg-deep);
-  color: var(--text);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Ember glow behind the top of every public page. Mood, not contrast. */
-.atmos {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(60rem 30rem at 15% -10%, color-mix(in oklab, var(--brand-to) 16%, transparent), transparent 70%),
-    radial-gradient(50rem 26rem at 95% -5%, color-mix(in oklab, var(--brand-from) 10%, transparent), transparent 70%);
-}
-.atmos::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--wash-3) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, black, transparent 55%);
-}
-
-::selection {
-  background: color-mix(in oklab, var(--brand-to) 45%, transparent);
-}
-
-@layer components {
-  .font-display {
+  body {
+    /* Two atmosphere washes over the ground. The drifting blobs and dot grid
+       are separate opt-in layers, not baked into the body. */
+    background:
+      radial-gradient(
+        ellipse 100% 80% at 50% 30%,
+        var(--page-wash-a) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 120% 100% at 50% 100%,
+        var(--page-wash-b) 0%,
+        transparent 70%
+      ),
+      var(--bg);
+    color: var(--text);
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .eyebrow {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.78rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    background: var(--grad-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  /* Tailwind v4's preflight deliberately sets `cursor: default` on buttons,
+     reverting the browser default. Every interactive control in this system is
+     expected to read as clickable, so the pointer is restored here rather than
+     remembered per component.
+
+     The ROLE selectors are not redundant. Radix renders menu and listbox items
+     as plain <div>s carrying role="menuitem" / role="option", and those only
+     exist in the DOM while the panel is open — so they never show up in a scan
+     of the closed page, and they are exactly the rows that felt dead on hover.
+
+     Disabled controls keep the default arrow: a pointer over something inert is
+     a lie. Non-interactive roles (alert, list, tabpanel, progressbar) are
+     deliberately absent — a hover lift on a card does not make it clickable. */
+  button:not(:disabled),
+  summary,
+  label[for],
+  a[href],
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="combobox"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"] {
+    cursor: pointer;
   }
 
-  .text-fire {
-    background: var(--grad-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  [aria-disabled="true"],
+  [data-disabled],
+  :disabled {
+    cursor: default;
   }
 
-  .card {
-    background: var(--surface);
-    border: 0.5px solid var(--edge);
-    border-radius: var(--r-card);
+  ::selection {
+    background: var(--accent-wash-strong);
   }
 
-  .card-link {
-    transition:
-      transform 0.35s var(--ease-rise),
-      border-color 0.2s,
-      background 0.2s;
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
   }
-  @media (hover: hover) {
-    .card-link:hover {
-      transform: translateY(-3px);
-      border-color: var(--edge-strong);
-      background: color-mix(in oklab, var(--surface) 70%, var(--surface-2));
+  ::-webkit-scrollbar-thumb {
+    background: var(--edge-strong);
+    border-radius: var(--r-pill);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--wash-5);
+    background-clip: content-box;
+  }
+
+  /* Focus is never removed, only restyled. Radix and native controls both
+     route through :focus-visible, so this is the one place it is defined. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Text controls are the exception. They already carry a visible boundary, and
+     they signal focus by moving that border to accent — adding a ring outside it
+     reads as two borders stacked. The border change IS the focus indicator here,
+     so nothing is lost by dropping the outline. */
+  input:focus-visible,
+  input:focus,
+  textarea:focus-visible,
+  textarea:focus,
+  select:focus-visible,
+  select:focus {
+    outline: none;
+  }
+
+  /* ============================================================
+     The depth rule
+
+     A container never repeats its parent's separation technique. Level 1 uses
+     an edge, level 2 uses space (plus a divider when it needs one), level 3
+     uses a fill. Sibling rows separate with a divider, never with a box.
+     ============================================================ */
+
+  .rows > * + * {
+    border-top: 1px solid var(--sep-faint);
+  }
+
+  /* ============================================================
+     Signature background
+
+     Layer stack behind the page, back to front: drifting blobs (-3) → the
+     reserved slot for cursor-reactive WebGL smoke (-2, not built) → the masked
+     dot grid (-1) → content. Rendered by <SignatureBackground />.
+
+     The blob sizes are viewport-relative on purpose: the atmosphere should
+     scale with the window rather than tile or crop.
+     ============================================================ */
+
+  .bg-smoke {
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    overflow: hidden;
+    pointer-events: none;
+    filter: blur(60px) saturate(1.2);
+  }
+
+  .bg-smoke .blob {
+    position: absolute;
+    border-radius: 50%;
+    opacity: var(--atmos);
+    mix-blend-mode: screen;
+    animation: blob-drift 26s ease-in-out infinite alternate;
+  }
+
+  .bg-smoke .blob.b1 {
+    width: 44vw;
+    height: 44vw;
+    left: 6vw;
+    top: 8vh;
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--accent-deep) 55%, transparent),
+      transparent 65%
+    );
+  }
+  .bg-smoke .blob.b2 {
+    width: 38vw;
+    height: 38vw;
+    right: 4vw;
+    top: 30vh;
+    animation-duration: 32s;
+    animation-delay: -8s;
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--brand-to) 40%, transparent),
+      transparent 65%
+    );
+  }
+  .bg-smoke .blob.b3 {
+    width: 40vw;
+    height: 40vw;
+    left: 28vw;
+    bottom: -10vh;
+    animation-duration: 38s;
+    animation-delay: -16s;
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--info) 32%, transparent),
+      transparent 65%
+    );
+  }
+  .bg-smoke .blob.b4 {
+    width: 30vw;
+    height: 30vw;
+    right: 22vw;
+    bottom: 12vh;
+    animation-duration: 29s;
+    animation-delay: -4s;
+    background: radial-gradient(
+      circle,
+      color-mix(in oklab, var(--narrative-from) 25%, transparent),
+      transparent 65%
+    );
+  }
+
+  @keyframes blob-drift {
+    0% {
+      transform: translate(0, 0) scale(1);
+    }
+    50% {
+      transform: translate(6vw, -5vh) scale(1.15);
+    }
+    100% {
+      transform: translate(-5vw, 6vh) scale(0.92);
     }
   }
 
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0 1.15rem;
-    border-radius: var(--r-btn);
-    font-weight: 600;
-    font-size: 0.95rem;
-    white-space: nowrap;
+  #dot-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--grad-ground);
+    -webkit-mask-image: radial-gradient(circle, transparent 0.3125px, #000 0.625px);
+    mask-image: radial-gradient(circle, transparent 0.3125px, #000 0.625px);
+    -webkit-mask-size: 9.375px 9.375px;
+    mask-size: 9.375px 9.375px;
+  }
+
+  /* ============================================================
+     Range slider
+
+     ::-webkit-slider-thumb and ::-moz-range-thumb cannot be targeted by a
+     utility class, so the whole control lives here. The fill length comes from
+     --range-fill, which <Slider> keeps in sync with the value.
+     ============================================================ */
+
+  .ss-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .ss-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--track) var(--grad-brand) no-repeat;
+    background-size: var(--range-fill, 0%) 100%;
+  }
+  .ss-range::-moz-range-track {
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--track) var(--grad-brand) no-repeat;
+    background-size: var(--range-fill, 0%) 100%;
+  }
+
+  .ss-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--surface);
+    box-shadow: var(--glow-primary);
     transition:
-      filter 0.15s,
-      background 0.15s,
-      border-color 0.15s,
-      transform 0.1s;
-    user-select: none;
+      transform 0.3s var(--spring),
+      box-shadow 0.2s ease;
   }
-  .btn:active {
-    transform: scale(0.97);
+  .ss-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--surface);
+    box-shadow: var(--glow-primary);
+    transition:
+      transform 0.3s var(--spring),
+      box-shadow 0.2s ease;
   }
-  .btn:disabled {
+
+  .ss-range:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+    box-shadow: var(--glow-primary-hover);
+  }
+  .ss-range:hover::-moz-range-thumb {
+    transform: scale(1.15);
+    box-shadow: var(--glow-primary-hover);
+  }
+  .ss-range:active::-webkit-slider-thumb {
+    transform: scale(0.94);
+  }
+  .ss-range:active::-moz-range-thumb {
+    transform: scale(0.94);
+  }
+  .ss-range:focus-visible {
+    outline: none;
+  }
+  .ss-range:focus-visible::-webkit-slider-thumb {
+    border-color: var(--accent);
+    box-shadow: var(--glow-primary-hover);
+  }
+  .ss-range:focus-visible::-moz-range-thumb {
+    border-color: var(--accent);
+    box-shadow: var(--glow-primary-hover);
+  }
+  .ss-range:disabled {
     opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ============================================================
+     Note body — a panel that scrolls inside a fixed tile
+
+     Here rather than at the call site for the same reason as the range slider:
+     ::-webkit-scrollbar and its parts cannot be targeted by a utility class,
+     and the bottom mask needs a colour literal, which only a CSS file may
+     hold.
+
+     THE SCROLLBAR IS THE AFFORDANCE. A tile whose text is clipped at a hard
+     edge reads as broken; the same tile fading out, with a track that takes
+     the note's own colour when you point at it, reads as "there is more here".
+     At rest the thumb stays on the neutral track colour so a wall of tiles is
+     not a wall of stripes.
+
+     The thumb is drawn inside a transparent 2px border via content-box
+     clipping — that is what makes a 9px gutter hold a 5px thumb.
+     ============================================================ */
+
+  .note-scroll {
+    overflow-y: auto;
+    padding-right: 12px;
+    padding-bottom: 15px;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 15px), transparent);
+  }
+
+  .note-scroll::-webkit-scrollbar {
+    width: 9px;
+  }
+  .note-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .note-scroll::-webkit-scrollbar-thumb {
+    background: var(--track);
+    border-radius: var(--r-pill);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  [data-note]:hover .note-scroll::-webkit-scrollbar-thumb {
+    background: var(--nc);
+    background-clip: content-box;
+  }
+
+  /* Firefox has no ::-webkit-scrollbar. The standard properties carry the same
+     two states, and its overlay auto-hide applies on top. */
+  @supports not selector(::-webkit-scrollbar) {
+    .note-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: var(--track) transparent;
+    }
+    [data-note]:hover .note-scroll {
+      scrollbar-color: var(--nc) transparent;
+    }
+  }
+
+  /* ============================================================
+     Tooltip — ONE bubble, drawn by `TooltipLayer` into `document.body`.
+
+     ★ IT USED TO BE AN `::after` ON THE HOST, AND THAT IS WHY IT CLIPPED. ★ A
+     pseudo-element is a CHILD, and a child is cut by every `overflow: hidden`
+     and every `overflow-y: auto` above it however high its z-index — z-index
+     orders painting, it does not exempt a box from its ancestors' clip. So the
+     bubble worked everywhere except where a tooltip is most needed: a control
+     in the corner of a rounded, clipped card, or one against the edge of a
+     scrolling column. `/frame` has both, and `.tip-left` was invented to
+     survive the second and never helped the first — the tell that the
+     PLACEMENT was never the problem.
+
+     `position: fixed` in a portal is the fix, because a fixed box is laid out
+     against the viewport and clipped by nothing but it. What is below is
+     therefore the same surface it always was, with `position`, `left`, `top`
+     and `transform-origin` handed to it by the layer rather than declared here.
+
+     ★ THE CALL SITES DID NOT CHANGE. ★ It is still `data-tip="…"` on any
+     element, with no import, no provider and no client boundary — the property
+     that made a CSS tooltip worth having, kept. `.tip-right` and `.tip-left`
+     still mean what they meant; they are read as placement PREFERENCES now, and
+     each flips to its opposite rather than clipping when it will not fit.
+
+     `aria-label` still carries the accessible name; this is the visual layer.
+     ============================================================ */
+
+  .tip-bubble {
+    position: fixed;
+    background: var(--tooltip-bg);
+    border: 1px solid var(--edge);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    /* SHRINK-WRAPS UNTIL IT HAS TO WRAP. `max-content` keeps every short tip on
+       one line — the behaviour `nowrap` used to give the whole family — and the
+       cap is what stops a long one, like the subject tips, from running the
+       width of the viewport as a single unreadable strip. Wrapping is the
+       fallback, not the norm: nothing under 260px is affected at all. */
+    width: max-content;
+    max-width: 260px;
+    /* ★ THE CAP ONLY WORKS IF THE TEXT MAY BREAK. ★ In the portal nothing can
+       reach in and forbid a break the way an ancestor's `whitespace-nowrap`
+       used to — the Extract meta line groups "Tags:" with its marks under one,
+       and that reached the pseudo-element and left the sentence running out
+       past its own border. Declared anyway: the bubble decides its own
+       wrapping, and stating it is cheaper than trusting an inheritance chain
+       that has already been wrong once. */
+    white-space: normal;
+    box-shadow: var(--shadow-tooltip);
+    /* The pointer must pass straight through. The layer closes on the first
+       `pointerover` that lands off a host, and a bubble that could swallow that
+       event would sit under the cursor forever. */
+    pointer-events: none;
+    /* The top rung of the ladder in tokens.css. A tooltip explains whatever is
+       currently on top, so it is the one layer that may never be covered. */
+    z-index: var(--z-tooltip);
+  }
+
+  /* ★ TWO ANIMATIONS RATHER THAN ONE, TO KEEP THE SPLIT THE OLD TRANSITION
+     HAD. ★ `docs/04-frontend.md` is unambiguous: anything that MOVES springs,
+     and only a pure opacity change may run out a duration. The scale rides
+     `--spring` over 0.24s and the fade keeps its 0.12s ease — which one
+     `animation` shorthand cannot express, because a shorthand gives every
+     property in the keyframe the same timing.
+
+     A keyframe and not a transition because the bubble MOUNTS: a transition
+     needs a start state that was painted at least once, and a freshly portalled
+     element has none. The reduced-motion floor at the foot of this file
+     collapses both to 0.01ms, which for a tooltip is the correct collapse — it
+     appears, and there is no travel to snap through.
+
+     The class is applied only once the layer has measured and placed the
+     bubble, so the entrance always grows out of the host and never out of the
+     top-left corner it was measured in. `transform-origin` comes with it, from
+     the side the placement actually resolved to. */
+  .tip-bubble-in {
+    animation:
+      tip-fade 0.12s ease,
+      tip-rise 0.24s var(--spring);
+  }
+
+  @keyframes tip-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tip-rise {
+    from {
+      transform: scale(0.96);
+    }
+  }
+
+  /* ============================================================
+     The RICH bubble — a term in its own colour, then what it means.
+
+     ★ THE SAME ELEMENT, NOT A SECOND TOOLTIP. ★ `GlossTip` writes its term and
+     its colour as attributes beside the gloss and the layer draws two runs
+     instead of one. Everything about the surface — ground, hairline, corner,
+     type, shadow, rung, entrance — is inherited from `.tip-bubble` above, and
+     what is overridden here is the content shape and the geometry sized to it,
+     and nothing else. `docs/04-frontend.md` tables the list so the table is the
+     authority rather than the diff.
+     ============================================================ */
+
+  .tip-bubble-rich {
+    /* Definitions wrap; a centred second line reads as a caption rather than as
+       prose, and the term has to start where the eye lands. */
+    text-align: left;
+    /* Roomier than the 260px cap a label needs, still far short of the
+       viewport. Two lines of definition, which is what the founder's longest —
+       `story` — settles at. */
+    max-width: 300px;
+    padding: 7px 11px;
+  }
+
+  /* The term, in the colour its pill already carries. `--gloss-c` is set inline
+     by the layer from the token reference the host handed it, the same route
+     TagPill's `--tag-c` and Grade's `--grade-c` take — so there is no colour
+     literal here and nothing for the Tailwind scanner to miss. It falls back to
+     the primary text rung, which is what a term with no category colour should
+     read as. */
+  .tip-bubble-term {
+    color: var(--gloss-c, var(--text));
+    font-weight: 700;
+  }
+
+  /* ★ THE TRAILING VARIANT, FOR A MARK THAT SITS AT ITS CONTAINER'S EDGE. ★
+     The shared bubble is centred on its host, which is right for a control with
+     room on both sides and wrong for the last thing in a row: a 200px sentence
+     centred on an 18px mark 18px from the edge hangs ~40px outside, and inside a
+     scroll container that is not a cosmetic overhang — the pseudo-element joins
+     the scrollable overflow region and the container grows a HORIZONTAL
+     scrollbar. That is what put one on the studio modal, measured: removing the
+     `data-tip` attributes alone took its `scrollWidth` from 1025 back to its
+     `clientWidth` of 988, with nothing else changed.
+
+     So the bubble's right edge is pinned to the host's and it grows inwards,
+     where the room is. `left: auto` is load-bearing — the shared rule sets
+     `left: 50%`, and a `right` alone would leave both edges constrained and
+     stretch the box across the whole row. `translateX` goes to 0 for the same
+     reason it exists in the shared rule: the transform is the CENTRING, and a
+     bubble that is no longer centred must not keep it.
+
+     `.tip-right` below is the other member of this family — bubble beside the
+     host rather than above it, for a control in a column with no headroom. */
+  [data-tip].tip-end::after {
+    left: auto;
+    right: 0;
+    transform: translateX(0) scale(0.96);
+    transform-origin: bottom right;
+  }
+  [data-tip].tip-end:hover::after,
+  [data-tip].tip-end:focus-visible::after {
+    transform: translateX(0) scale(1);
+  }
+
+  [data-tip].tip-right::after {
+    left: calc(100% + 10px);
+    bottom: 50%;
+    transform: translate(0, 50%) scale(0.96);
+    transform-origin: left center;
+  }
+  [data-tip].tip-right:hover::after,
+  [data-tip].tip-right:focus-visible::after {
+    transform: translate(0, 50%) scale(1);
+  }
+
+  /* Menus and popovers rise on the one spring-ish curve. Declared as a keyframe
+     rather than a Motion variant because Radix portalled content animates via
+     data-state, with no React lifecycle to hang AnimatePresence on. */
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+
+  /* The plain opacity reveal. Used by LoadingState, where the whole point is
+     the DELAY in front of it: a read that lands inside the delay never paints a
+     spinner at all, so a fast surface simply appears. The reduced-motion floor
+     below collapses duration and not delay, which is the correct collapse here
+     — the wait indicator still stays out of the way of a fast read, it just
+     arrives without a fade. */
+  /* ============================================================
+     The TYPEWRITER — a sentence that arrives the way it was written.
+
+     ★ IT IS CSS AND NOT A TIMER, BECAUSE `react-hooks/set-state-in-effect` IS AN
+     ERROR IN THIS REPO. ★ A JS typewriter is a `setInterval` pushing a substring
+     into state, which is the exact shape that rule forbids — and the escape the
+     build bar already takes for its creep, an external store read through
+     `useSyncExternalStore`, would mean a re-render per CHARACTER of a line that
+     is only decoration. Here each character is its own span carrying a staggered
+     `animation-delay`, so the reveal costs one render and no state at all.
+
+     A 1ms duration on purpose. This is not a fade per letter — a letter is
+     either typed or it is not — so the animation exists to hold the `from` state
+     until its delay elapses, and `both` is what makes it do that.
+     ============================================================ */
+
+  @keyframes type-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A determinate bar filling in. Only a `from` — the implicit `to` is the
+     element's own width, so one keyframe serves every value and no bar needs a
+     variable to animate toward. It exists because a transition cannot run on
+     the first paint: a Progress mounted at 50% would simply BE 50%, and the
+     movement that got it there — the half a source row spends uploading —
+     would never be visible at all. See `Progress` in ui/states.tsx. */
+  @keyframes bar-rise {
+    from {
+      width: 0;
+    }
+  }
+
+  /* The check landing in a Checkbox. Radix mounts and unmounts the indicator
+     itself, so this is a keyframe rather than a Motion variant — an
+     AnimatePresence would be fighting Radix for the same node. Enter only:
+     the unmount is immediate, because a mark that lingers after the box has
+     gone grey reads as a selection that did not take. */
+  @keyframes checkbox-mark {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+
+  /* The Frame wheel's rings settling into place, ported from
+     `design/surfaces/frame.html:287`. Only a `from` — the implicit `to` is the
+     element's own computed opacity, so one keyframe serves a ring that arrives
+     lit and one that arrives dimmed behind an existing selection.
+
+     A keyframe rather than a Motion variant for the reason the wheel's own
+     entrance module states: a JS `initial={{ opacity: 0 }}` is inlined into the
+     server-rendered style attribute, so the diagram would ship blank and stay
+     blank until it hydrates.
+
+     ★ THE ORIGIN HAS TO BE DECLARED, AND IT IS THE ONE THING THE DESIGN GETS
+     WRONG. ★ An SVG element's default transform origin is `0 0` of the USER
+     SPACE, not its own box and not the diagram's centre, so a bare
+     `scale(0.96)` pulls every ring up and to the left toward the viewBox corner
+     — the whole wheel arrives sliding in from off-centre. `transform-box:
+     view-box` re-bases the reference box on the nearest SVG viewport, which
+     makes `transform-origin: center` the middle of the viewBox and therefore
+     the middle of the disc. Every rung then grows out of the wheel's own
+     centre, which is what the ladder is supposed to look like.
+
+     It rides a class rather than the keyframe because `transform-origin` has to
+     hold at REST as well as during the animation, and a `from` block only
+     describes the start. */
+  .wheel-enter {
+    transform-box: view-box;
+    transform-origin: center;
+  }
+
+  @keyframes wheel-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  /* ============================================================
+     Frame's edit surface — the two rules a utility cannot reach.
+
+     ★ HERE RATHER THAN IN AN INJECTED `<style>`, AND THAT IS THIS FILE'S OWN
+     RULE. ★ Legacy shipped these through a `<style dangerouslySetInnerHTML>`
+     mounted at the board root. In this repo that would be UNLAYERED CSS, and
+     the header of this file is unambiguous about what unlayered CSS does: it
+     beats every Tailwind utility no matter how weak its selector, because
+     layers outrank specificity entirely. A sheet injected at a board root to
+     paint two placeholders would silently win against every class on every
+     element it touched.
+
+     Everything else legacy's sheet carried is a utility here — the field plane
+     is `controlBase` from `ui/field.tsx`, the paragraph rhythm is `RICH_TEXT`'s
+     arbitrary variants, and the cluster's chrome is `IconButton` and
+     `ScoreBadge`. What is left is the one thing no class can express: generated
+     content on `::before`, keyed to `:empty`.
+
+     The names are legacy's, deliberately: `.frame-rte` and `.frame-eyebrow` are
+     referenced from `@app/frame/_components/field/`, and a rename here is a
+     silent no-paint rather than an error.
+     ============================================================ */
+
+  /* The rich editor's ghost placeholder. `contentEditable` has no `placeholder`
+     attribute, so the value rides `data-placeholder` and `:empty` is what arms
+     it — which is why the editor wipes the stray `<br>` a browser leaves behind
+     when a field is cleared. */
+  .frame-rte:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-faint);
     pointer-events: none;
   }
-  .btn-primary {
-    background: var(--grad-brand);
-    color: #fff;
-    box-shadow:
-      0 8px 24px color-mix(in oklab, var(--brand-to) 30%, transparent),
-      inset 0 1px 0 rgb(255 255 255 / 0.18);
-  }
-  .btn-primary:hover {
-    filter: brightness(1.08);
-  }
-  .btn-secondary {
-    background: var(--surface);
-    border: 0.5px solid var(--edge-strong);
-    color: var(--text);
-  }
-  .btn-secondary:hover {
-    background: var(--surface-2);
-  }
-  .btn-ghost {
-    color: var(--text-dim);
-  }
-  .btn-ghost:hover {
-    background: var(--wash-3);
-    color: var(--text);
-  }
-  .btn-danger {
-    background: color-mix(in oklab, var(--danger) 14%, transparent);
-    color: var(--danger);
-    border: 0.5px solid color-mix(in oklab, var(--danger) 35%, transparent);
+
+  /* The company eyebrow's ghost. A constant string rather than an attribute:
+     this field has exactly one prompt and always will, and `attr()` on a value
+     that never varies is an attribute nobody may remove. */
+  .frame-eyebrow:empty::before {
+    content: "Company name";
+    color: var(--text-faint);
+    font-style: italic;
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-weight: 400;
   }
 
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.55rem;
-    border-radius: var(--r-chip);
-    font-size: 0.72rem;
-    font-weight: 600;
-    background: var(--wash-3);
-    border: 0.5px solid var(--edge);
-    color: var(--text-dim);
+  /* ============================================================
+     The health card's flash — the last step of a Fix jump.
+
+     ★ A KEYFRAME AND A CLASS, NOT A UTILITY OR A MOTION VARIANT. ★ The element
+     it lands on is one of ~126 `[data-fieldkey]` wrappers rendered by
+     `field/primitives.tsx`, found by `querySelector` AFTER the panel has
+     crossfaded to the edit form — so there is no React element to hang a prop
+     on and no component that knows it is the target. The jump adds
+     `.frame-field-flash` to the node it found and removes it on `animationend`.
+
+     The name is referenced from
+     `@app/frame/_components/health/field-reveal.ts` (`FLASH_CLASS`), exactly
+     as `.frame-rte` is referenced from the editor: a rename here is a silent
+     no-paint rather than an error, which is why both are named in this comment.
+
+     ★ ONLY A `from` AND A HOLD — the implicit `to` is the element's own resting
+     style. ★ That is what makes the reduced-motion collapse below correct for
+     the right reason rather than by luck: the blanket rule drops the duration
+     to 0.01ms, which lands the field at rest in the same frame. An animation
+     that ended on an explicit tinted `to` would collapse to a field left tinted
+     forever. */
+  @keyframes field-flash {
+    from,
+    55% {
+      background-color: var(--accent-wash);
+      box-shadow: 0 0 0 1px var(--accent-line);
+    }
   }
 
-  .field {
-    width: 100%;
-    min-height: 48px;
-    padding: 0.7rem 0.9rem;
+  .frame-field-flash {
     border-radius: var(--r-btn);
-    background: var(--field);
-    border: 0.5px solid var(--edge-strong);
-    color: var(--text);
-    /* 16px+ stops iOS Safari zooming the page when a field gets focus. */
-    font-size: 1.0625rem;
-    outline: none;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .field:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
-  }
-  textarea.field {
-    line-height: 1.55;
-    resize: vertical;
+    animation: field-flash 1.1s var(--ease-rise);
   }
 
-  .prose-rf p {
-    color: var(--text-dim);
-    line-height: 1.75;
-    font-size: 1.075rem;
+  /* The sweep across a busy AI button. */
+  @keyframes sheen {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
   }
-  .prose-rf p + p {
-    margin-top: 1.1em;
-  }
-}
 
-.safe-bottom {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  /* ============================================================
+     Reduced motion
+
+     Collapses every animation and transition, and stills the ambient
+     background. This is the global floor; Motion components additionally read
+     useReducedMotion() so they skip layout animation rather than snapping.
+     ============================================================ */
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* The blobs are stilled rather than collapsed. Letting the blanket rule
+       above squash a 26s drift into 0.01ms would snap them to their end
+       transform; `none` keeps them where they started. */
+    .bg-smoke .blob {
+      animation: none !important;
+    }
+  }
 }

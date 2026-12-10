@@ -1,24 +1,29 @@
 import Link from "next/link";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { logout } from "@/app/admin/actions";
 import { ArrowLeft, ExternalIcon, FlameMark } from "../icons";
 
+const GLASS = "bg-[color-mix(in_oklab,var(--glass-bar)_74%,transparent)] backdrop-blur-[20px] backdrop-saturate-150";
+
 export function AdminHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b-[0.5px] border-edge bg-bg-deep/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-5">
-        <Link href="/admin" className="flex items-center gap-2">
-          <FlameMark size={26} />
-          <span className="font-display font-extrabold">
-            RED FIRE <span className="text-fire">ADMIN</span>
+    <header className={`border-sep sticky top-0 z-[var(--z-rail)] border-b pt-[env(safe-area-inset-top)] ${GLASS}`}>
+      <div className="mx-auto flex h-16 max-w-[860px] items-center justify-between gap-3 px-8 max-md:px-4">
+        <Link href="/admin" className="flex items-center gap-2.5">
+          <span className="grid size-8 place-items-center rounded-[9px] bg-[image:var(--grad-brand)] shadow-glow">
+            <FlameMark size={19} mono />
+          </span>
+          <span className="text-fg text-[15px] font-bold tracking-[-0.01em]">
+            Red Fire <span className="text-fg-muted font-semibold">Admin</span>
           </span>
         </Link>
         <div className="flex items-center gap-1">
-          <a href="/" target="_blank" className="btn btn-ghost px-3 text-sm">
-            <ExternalIcon size={16} /> <span className="hidden sm:inline">View site</span>
+          <a href="/" target="_blank" className="rf-btn rf-btn-ghost rf-btn-md px-3">
+            <ExternalIcon /> <span className="max-sm:hidden">View site</span>
           </a>
           <form action={logout}>
-            <button type="submit" className="btn btn-ghost px-3 text-sm">
+            <button type="submit" className="rf-btn rf-btn-ghost rf-btn-md px-3">
               Log out
             </button>
           </form>
@@ -28,26 +33,43 @@ export function AdminHeader() {
   );
 }
 
+/* PageFrame's header (screenspace-admin): gradient eyebrow over a 38px title,
+   both riding the `menu-in` entrance. */
 export function AdminTitle({
   title,
+  eyebrow = "Red Fire",
   back,
+  description,
   children,
 }: {
   title: string;
+  eyebrow?: string;
   back?: { href: Route; label: string };
-  children?: React.ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <div className="mb-8">
+    <header className="mb-[26px] animate-[menu-in_0.28s_var(--ease-rise)_backwards] motion-reduce:animate-none">
       {back && (
-        <Link href={back.href} className="btn btn-ghost -ml-3 mb-2 text-[0.95rem]">
-          <ArrowLeft size={18} /> {back.label}
+        <Link href={back.href} className="rf-btn rf-btn-ghost rf-btn-md -ml-4 mb-3">
+          <ArrowLeft /> {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl font-extrabold">{title}</h1>
-        {children}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <p className="rf-eyebrow">{eyebrow}</p>
+          <h1 className="text-fg text-[38px] leading-[1.1] font-bold tracking-[-0.02em] text-balance max-md:text-[30px]">
+            {title}
+          </h1>
+          {description ? <p className="text-fg-muted max-w-[46rem] text-sm leading-[1.6] text-pretty">{description}</p> : null}
+        </div>
+        {children ? <div className="flex flex-none items-center gap-2.5">{children}</div> : null}
       </div>
-    </div>
+    </header>
   );
+}
+
+/** The body under a title, on PageFrame's 60ms-later entrance. */
+export function AdminBody({ children }: { children: ReactNode }) {
+  return <div className="min-w-0 animate-[menu-in_0.28s_var(--ease-rise)_60ms_backwards] motion-reduce:animate-none">{children}</div>;
 }

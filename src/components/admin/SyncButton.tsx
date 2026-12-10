@@ -1,26 +1,37 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useActionState } from "react";
 import { syncNow } from "@/app/admin/actions";
+import { spring } from "@/lib/motion";
 import { RefreshIcon } from "../icons";
 
 export function SyncButton() {
   const [state, action, pending] = useActionState(syncNow, null);
   return (
-    <form action={action} className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
+    <form action={action} className="rf-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
       <div className="flex-1">
-        <p className="font-display text-lg font-bold">Check for new stuff</p>
-        <p className="text-sm text-text-muted">
-          Looks at your GitHub and YouTube right now. It also happens on its own every so often.
+        <p className="text-fg text-[15px] font-semibold">Check for new stuff</p>
+        <p className="text-fg-muted mt-0.5 text-[13px] leading-relaxed">
+          Looks at your GitHub and YouTube right now. It also happens on its own.
         </p>
-        {state && (
-          <p className={`mt-2 font-semibold ${state.error ? "text-danger" : "text-success"}`}>
-            {state.error ?? state.message}
-          </p>
-        )}
+        <AnimatePresence mode="wait">
+          {state && (
+            <motion.p
+              key={state.message ?? state.error}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={spring}
+              className={`mt-2 text-[13px] font-semibold ${state.error ? "text-danger" : "text-success"}`}
+            >
+              {state.error ?? state.message}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
-      <button type="submit" className="btn btn-secondary min-h-12" disabled={pending}>
-        <RefreshIcon size={18} className={pending ? "animate-spin" : ""} />
+      <button type="submit" className="rf-btn rf-btn-secondary" disabled={pending}>
+        <RefreshIcon className={pending ? "animate-spin" : ""} />
         {pending ? "Checking…" : "Check now"}
       </button>
     </form>

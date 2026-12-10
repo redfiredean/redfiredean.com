@@ -16,12 +16,12 @@ export function GameForm({ game }: { game?: Game }) {
         game && !fromGitHub ? (
           <button
             type="button"
-            className="btn btn-danger"
+            className="rf-btn rf-btn-danger"
             onClick={() => {
               if (confirm(`Delete “${game.title}” for good?`)) startTransition(() => deleteGame(game.id));
             }}
           >
-            <TrashIcon size={18} /> Delete
+            <TrashIcon /> Delete
           </button>
         ) : undefined
       }
@@ -71,7 +71,7 @@ export function GameForm({ game }: { game?: Game }) {
       </label>
 
       {fromGitHub && (
-        <p className="text-sm text-text-muted">
+        <p className="text-fg-muted text-[13px]">
           From GitHub: <span className="font-mono">{game!.repo}</span>. To take it off your site, switch it
           to hidden.
         </p>

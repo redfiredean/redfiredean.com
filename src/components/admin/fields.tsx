@@ -1,17 +1,19 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { motion } from "motion/react";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/admin/actions";
+import { spring } from "@/lib/motion";
 import { PLATFORMS } from "@/lib/site";
 import { ImageIcon, StarIcon, TrashIcon } from "../icons";
 
 export function Label({ children, help }: { children: ReactNode; help?: string }) {
   return (
     <span className="mb-2 block">
-      <span className="block text-[0.95rem] font-semibold">{children}</span>
-      {help && <span className="mt-0.5 block text-sm text-text-muted">{help}</span>}
+      <span className="rf-label mb-0">{children}</span>
+      {help && <span className="text-fg-faint mt-1 block text-[12.5px] leading-snug normal-case">{help}</span>}
     </span>
   );
 }
@@ -19,7 +21,7 @@ export function Label({ children, help }: { children: ReactNode; help?: string }
 export function SaveButton({ children = "Save" }: { children?: ReactNode }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn btn-primary min-h-13 w-full px-8 text-lg sm:w-auto" disabled={pending}>
+    <button type="submit" className="rf-btn rf-btn-primary w-full sm:w-auto" disabled={pending}>
       {pending ? "Saving…" : children}
     </button>
   );
@@ -55,16 +57,20 @@ export function ActionForm({
   return (
     <form action={formAction} className="space-y-7">
       {children}
-      <div className="sticky bottom-0 -mx-5 flex flex-col-reverse gap-3 border-t-[0.5px] border-edge bg-bg-deep/90 px-5 pt-4 backdrop-blur-xl safe-bottom sm:mx-0 sm:flex-row sm:items-center sm:rounded-card sm:border-[0.5px] sm:px-4 sm:pb-4">
+      <div className="border-sep sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t bg-[color-mix(in_oklab,var(--glass-bar)_74%,transparent)] px-4 pt-4 backdrop-blur-[20px] backdrop-saturate-150 safe-bottom sm:mx-0 sm:flex-row sm:items-center sm:rounded-panel sm:border sm:border-edge sm:p-3">
         <SaveButton>{submitLabel}</SaveButton>
         {extra}
         {flash && (
-          <p
+          <motion.p
+            key={flash.at}
             role="status"
-            className={`text-center font-semibold sm:text-left ${flash.error ? "text-danger" : "text-success"}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={spring}
+            className={`text-center text-[13px] font-semibold sm:text-left ${flash.error ? "text-danger" : "text-success"}`}
           >
             {flash.error ?? flash.message}
-          </p>
+          </motion.p>
         )}
       </div>
     </form>
@@ -72,35 +78,35 @@ export function ActionForm({
 }
 
 export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input type="text" autoComplete="off" {...props} className="field" />;
+  return <input type="text" autoComplete="off" {...props} className="rf-field" />;
 }
 
 export function TextArea({ rows = 5, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={rows} {...props} className="field" />;
+  return <textarea rows={rows} {...props} className="rf-field" />;
 }
 
+/* `ui/switch.tsx`: the track on --track, checked fills a 38% brand wash on
+   the accent line and the thumb steps up to full fg. Sized up for a finger. */
 export function Toggle({ name, defaultChecked, label }: { name: string; defaultChecked: boolean; label: string }) {
   const [on, setOn] = useState(defaultChecked);
   return (
-    <label className="card flex min-h-16 cursor-pointer items-center justify-between gap-4 px-4">
-      <span className="font-semibold">{label}</span>
+    <label className="rf-card flex min-h-16 cursor-pointer items-center justify-between gap-4 px-4">
+      <span className="text-fg text-[15px] font-semibold">{label}</span>
       <span className="flex items-center gap-3">
-        <span className={`text-sm font-semibold ${on ? "text-success" : "text-text-muted"}`}>
+        <span className={`text-[12.5px] font-semibold transition-colors ${on ? "text-success" : "text-fg-muted"}`}>
           {on ? "Showing on site" : "Hidden"}
         </span>
-        <input
-          type="checkbox"
-          name={name}
-          checked={on}
-          onChange={(e) => setOn(e.target.checked)}
-          className="peer sr-only"
-        />
+        <input type="checkbox" name={name} checked={on} onChange={(e) => setOn(e.target.checked)} className="peer sr-only" />
         <span
           aria-hidden
-          className={`relative h-8 w-14 rounded-full transition ${on ? "bg-[image:var(--grad-brand)]" : "bg-surface-3"}`}
+          className={`relative h-8 w-[52px] shrink-0 rounded-full border transition-[background,border-color] duration-150 ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-accent ${
+            on ? "border-accent-line bg-[color-mix(in_srgb,var(--brand-from)_38%,transparent)]" : "border-edge bg-track"
+          }`}
         >
           <span
-            className={`absolute top-1 size-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`}
+            className={`absolute top-[3px] size-6 rounded-full transition-[left,background] duration-300 ease-spring ${
+              on ? "bg-fg left-[23px]" : "bg-fg-muted left-[3px]"
+            }`}
           />
         </span>
       </span>
@@ -145,10 +151,10 @@ export function PlatformPicker({
               type="button"
               onClick={() => toggle(p)}
               aria-pressed={on}
-              className={`min-h-11 rounded-full border-[0.5px] px-4 text-[0.95rem] font-semibold transition ${
+              className={`rf-btn h-11 px-4 text-[13px] ${
                 on
-                  ? "border-transparent bg-[image:var(--grad-brand)] text-white"
-                  : "border-edge-strong bg-surface text-text-dim"
+                  ? "border-accent-line bg-accent-wash text-accent"
+                  : "rf-btn-secondary text-fg-dim"
               }`}
             >
               {p}
@@ -167,9 +173,9 @@ export function PlatformPicker({
             }
           }}
           placeholder="Something else?"
-          className="field max-w-60"
+          className="rf-field max-w-60"
         />
-        <button type="button" onClick={addCustom} className="btn btn-secondary">
+        <button type="button" onClick={addCustom} className="rf-btn rf-btn-secondary h-[46px] px-5">
           Add
         </button>
       </div>
@@ -195,22 +201,22 @@ export function StarPicker({ name, defaultValue }: { name: string; defaultValue:
             type="button"
             onClick={() => tap(n)}
             aria-label={`${n} stars`}
-            className="relative grid size-14 place-items-center transition active:scale-90"
+            className="relative grid size-14 place-items-center transition-[scale] duration-300 ease-spring active:scale-90"
           >
-            <StarIcon size={44} filled={false} className="absolute text-text-faint" />
+            <StarIcon size={44} filled={false} className="text-fg-faint absolute" />
             {value >= n - 0.5 && (
               <span
                 className="absolute inset-0 grid place-items-center overflow-hidden"
                 style={{ clipPath: value >= n ? undefined : "inset(0 50% 0 0)" }}
               >
-                <StarIcon size={44} className="text-star" />
+                <StarIcon size={44} className="text-amber" />
               </span>
             )}
           </button>
         ))}
-        <span className="font-display ml-3 text-2xl font-extrabold">{value}</span>
+        <span className="text-fg ml-3 text-2xl font-extrabold tabular-nums">{value}</span>
       </div>
-      <p className="mt-1 text-sm text-text-muted">Tap the same star twice for a half star.</p>
+      <p className="text-fg-faint mt-1 text-[12.5px]">Tap the same star twice for a half star.</p>
       <input type="hidden" name={name} value={value} />
     </div>
   );
@@ -268,34 +274,34 @@ export function ImageField({
     <div>
       <input type="hidden" name={name} value={url} />
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={onPick} />
-      <div className={`card relative w-full max-w-md overflow-hidden ${aspect}`}>
+      <div className={`rf-card relative w-full max-w-md overflow-hidden ${aspect}`}>
         {url ? (
           <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-muted"
+            className="text-fg-muted hover:text-fg absolute inset-0 flex flex-col items-center justify-center gap-2 transition-colors"
           >
             <ImageIcon size={36} />
-            <span className="font-semibold">Add a picture</span>
+            <span className="text-[13px] font-semibold">Add a picture</span>
           </button>
         )}
         {busy && (
-          <div className="absolute inset-0 grid place-items-center bg-black/60 font-semibold">Uploading…</div>
+          <div className="text-fg absolute inset-0 grid place-items-center bg-[var(--scrim)] text-[13px] font-semibold">Uploading…</div>
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => input.current?.click()} className="btn btn-secondary" disabled={busy}>
+        <button type="button" onClick={() => input.current?.click()} className="rf-btn rf-btn-secondary rf-btn-md h-11" disabled={busy}>
           <ImageIcon size={18} /> {url ? "Change picture" : "Choose picture"}
         </button>
         {url && (
-          <button type="button" onClick={() => setUrl("")} className="btn btn-ghost">
+          <button type="button" onClick={() => setUrl("")} className="rf-btn rf-btn-ghost rf-btn-md h-11">
             <TrashIcon size={18} /> Remove
           </button>
         )}
       </div>
-      {error && <p className="mt-2 text-sm font-semibold text-danger">{error}</p>}
+      {error && <p className="text-danger mt-2 text-[13px] font-semibold">{error}</p>}
     </div>
   );
 }

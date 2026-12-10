@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, desc } from "drizzle-orm";
-import { AdminTitle } from "@/components/admin/AdminHeader";
+import { AdminBody, AdminTitle } from "@/components/admin/AdminHeader";
 import { ListRow } from "@/components/admin/ListRow";
 import { Cover } from "@/components/Cover";
 import { PlusIcon } from "@/components/icons";
@@ -13,20 +13,23 @@ export default async function AdminGames() {
   const rows = await db.select().from(games).orderBy(asc(games.position), desc(games.id));
   return (
     <Shell>
-      <AdminTitle title="Games" back={{ href: "/admin", label: "Home" }}>
-        <Link href="/admin/games/new" className="btn btn-secondary">
-          <PlusIcon size={18} /> Add a game
+      <AdminTitle
+        title="Games"
+        back={{ href: "/admin", label: "Home" }}
+        description="Games from your GitHub show up here on their own. Hidden ones stay off your site. The top game is the big one on your home page."
+      >
+        <Link href="/admin/games/new" className="rf-btn rf-btn-secondary">
+          <PlusIcon /> Add a game
         </Link>
       </AdminTitle>
-      <p className="-mt-4 mb-6 text-text-muted">
-        Games from your GitHub show up here on their own. Hidden ones stay off your site.
-      </p>
+      <AdminBody>
       <ul className="space-y-3">
         {rows.map((g, i) => (
           <ListRow
             key={g.id}
             kind="games"
             id={g.id}
+            i={i}
             visible={g.visible}
             title={g.title}
             subtitle={g.playUrl ? g.platforms.join(" · ") : "Not published yet"}
@@ -37,6 +40,7 @@ export default async function AdminGames() {
           />
         ))}
       </ul>
+      </AdminBody>
     </Shell>
   );
 }

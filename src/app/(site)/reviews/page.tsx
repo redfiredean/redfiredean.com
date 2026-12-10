@@ -1,22 +1,34 @@
 import type { Metadata } from "next";
-import { EmptyState, ReviewCard } from "@/components/cards";
+import { CardGrid, EmptyState, ReviewCard } from "@/components/cards";
 import { PageHeader } from "@/components/PageHeader";
+import { abs, JsonLd } from "@/lib/seo";
 import { getReviews, getText } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Reviews" };
+export const metadata: Metadata = {
+  title: "Reviews",
+  description: "Dean's star ratings and honest reviews of the games he plays.",
+  alternates: { canonical: "/reviews" },
+};
 
 export default async function ReviewsPage() {
   const [text, reviews] = await Promise.all([getText(), getReviews()]);
   return (
     <>
+      <JsonLd
+        data={{
+          "@type": "ItemList",
+          name: "Red Fire Dean's game reviews",
+          itemListElement: reviews.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/reviews/${x.slug}`), name: `${x.gameTitle} review` })),
+        }}
+      />
       <PageHeader title="Reviews" intro={text["reviews.intro"]} />
-      <section className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section className="mx-auto max-w-[1100px] px-8 max-md:px-4">
         {reviews.length ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {reviews.map((r) => (
-              <ReviewCard key={r.id} review={r} />
+          <CardGrid>
+            {reviews.map((r, i) => (
+              <ReviewCard key={r.id} review={r} i={i % 6} />
             ))}
-          </div>
+          </CardGrid>
         ) : (
           <EmptyState>First reviews are coming soon.</EmptyState>
         )}

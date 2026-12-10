@@ -2,31 +2,24 @@ import Link from "next/link";
 import { GitHubIcon, YouTubeIcon } from "./icons";
 import { Wordmark } from "./SiteHeader";
 
-export function SiteFooter({
-  youtube,
-  github,
-  tagline,
-}: {
-  youtube: string;
-  github: string;
-  tagline: string;
-}) {
+export function SiteFooter({ youtube, github, tagline }: { youtube: string; github: string; tagline: string }) {
   return (
-    <footer className="relative z-10 mt-24 border-t-[0.5px] border-edge safe-bottom">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <footer className="border-sep relative mt-28 border-t safe-bottom">
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-8 py-12 max-md:px-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-3">
           <Wordmark />
-          <p className="text-sm text-text-muted">{tagline}</p>
+          <p className="text-fg-muted text-[13px]">{tagline}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/games" className="btn btn-ghost text-sm">Games</Link>
-          <Link href="/content" className="btn btn-ghost text-sm">Content</Link>
-          <Link href="/reviews" className="btn btn-ghost text-sm">Reviews</Link>
-          <Link href="/about" className="btn btn-ghost text-sm">About</Link>
-          <a href={youtube} target="_blank" rel="noreferrer" className="btn btn-secondary px-3" aria-label="YouTube">
+        <div className="flex flex-wrap items-center gap-1">
+          {(["/games", "/content", "/reviews", "/about"] as const).map((href) => (
+            <Link key={href} href={href} className="rf-btn rf-btn-ghost rf-btn-md capitalize">
+              {href.slice(1)}
+            </Link>
+          ))}
+          <a href={youtube} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md ml-2 w-11 px-0" aria-label="YouTube">
             <YouTubeIcon />
           </a>
-          <a href={github} target="_blank" rel="noreferrer" className="btn btn-secondary px-3" aria-label="GitHub">
+          <a href={github} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md w-11 px-0" aria-label="GitHub">
             <GitHubIcon />
           </a>
         </div>

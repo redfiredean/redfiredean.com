@@ -1,22 +1,34 @@
 import type { Metadata } from "next";
-import { EmptyState, GameCard } from "@/components/cards";
+import { CardGrid, EmptyState, GameCard } from "@/components/cards";
 import { PageHeader } from "@/components/PageHeader";
+import { abs, JsonLd } from "@/lib/seo";
 import { getGames, getText } from "@/lib/content";
 
-export const metadata: Metadata = { title: "Games" };
+export const metadata: Metadata = {
+  title: "Games",
+  description: "Browser games Dean built from scratch. Play them free, right here.",
+  alternates: { canonical: "/games" },
+};
 
 export default async function GamesPage() {
   const [text, games] = await Promise.all([getText(), getGames()]);
   return (
     <>
+      <JsonLd
+        data={{
+          "@type": "ItemList",
+          name: "Games by Red Fire Dean",
+          itemListElement: games.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/games/${x.slug}`), name: x.title })),
+        }}
+      />
       <PageHeader title="Games" intro={text["games.intro"]} />
-      <section className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section className="mx-auto max-w-[1100px] px-8 max-md:px-4">
         {games.length ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {games.map((g) => (
-              <GameCard key={g.id} game={g} />
+          <CardGrid>
+            {games.map((g, i) => (
+              <GameCard key={g.id} game={g} i={i % 6} />
             ))}
-          </div>
+          </CardGrid>
         ) : (
           <EmptyState>New games are on the way.</EmptyState>
         )}

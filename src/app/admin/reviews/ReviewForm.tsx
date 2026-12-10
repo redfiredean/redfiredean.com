@@ -24,13 +24,13 @@ export function ReviewForm({ review }: { review?: Review }) {
         review ? (
           <button
             type="button"
-            className="btn btn-danger"
+            className="rf-btn rf-btn-danger"
             onClick={() => {
               if (confirm(`Delete your ${review.gameTitle} review for good?`))
                 startTransition(() => deleteReview(review.id));
             }}
           >
-            <TrashIcon size={18} /> Delete
+            <TrashIcon /> Delete
           </button>
         ) : undefined
       }
