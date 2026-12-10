@@ -43,6 +43,13 @@ export function ReviewForm({ review }: { review?: Review }) {
       </label>
 
       <div>
+        <Label help="Upload a screenshot from the game, or its cover art. Tap the box to pick a photo.">
+          Picture for your review
+        </Label>
+        <ImageField name="coverUrl" defaultValue={review?.coverUrl ?? null} aspect="aspect-video" />
+      </div>
+
+      <div>
         <Label>Your rating</Label>
         <StarPicker name="rating" defaultValue={review?.rating ?? 5} />
       </div>
@@ -70,10 +77,6 @@ export function ReviewForm({ review }: { review?: Review }) {
         <TextArea name="body" defaultValue={review?.body} rows={10} required />
       </label>
 
-      <div>
-        <Label help="A screenshot or the game's cover art.">Picture</Label>
-        <ImageField name="coverUrl" defaultValue={review?.coverUrl ?? null} aspect="aspect-video" />
-      </div>
 
       <Toggle name="visible" defaultChecked={review?.visible ?? true} label="Show this review" />
     </ActionForm>

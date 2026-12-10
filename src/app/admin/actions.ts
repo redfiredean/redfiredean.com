@@ -97,27 +97,27 @@ export async function toggleVisible(kind: Kind, id: number) {
   published(LIST_PATH[kind]);
 }
 
-/** Renumbers the whole list in its current order, then swaps two neighbours. */
-export async function move(kind: Kind, id: number, dir: "up" | "down" | "top") {
+/**
+ * Saves a dragged order. The client sends every id in its new order; ids it
+ * didn't know about (a row synced in while Dean was dragging) keep their
+ * relative order after the ones he placed, and unknown ids are ignored.
+ * Returns false when nothing could be saved, so the list snaps back.
+ */
+export async function reorder(kind: Kind, orderedIds: number[]): Promise<boolean> {
   await requireAdmin();
   const t = TABLES[kind];
   const rows = await db
     .select({ id: t.id })
     .from(t)
     .orderBy(...orderFor(kind));
-  const ids = rows.map((r) => r.id);
-  const i = ids.indexOf(id);
-  if (i < 0) return;
-  if (dir === "top") {
-    ids.splice(i, 1);
-    ids.unshift(id);
-  } else {
-    const j = dir === "up" ? i - 1 : i + 1;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
+  const known = new Set(rows.map((r) => r.id));
+  const placed = orderedIds.filter((id) => known.has(id));
+  if (!placed.length) return false;
+  const placedSet = new Set(placed);
+  const ids = [...placed, ...rows.map((r) => r.id).filter((id) => !placedSet.has(id))];
   await Promise.all(ids.map((rid, pos) => db.update(t).set({ position: pos }).where(eq(t.id, rid))));
   published(LIST_PATH[kind]);
+  return true;
 }
 
 async function topPosition(kind: Kind) {

@@ -274,7 +274,7 @@ export function ImageField({
     <div>
       <input type="hidden" name={name} value={url} />
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={onPick} />
-      <div className={`rf-card relative w-full max-w-md overflow-hidden ${aspect}`}>
+      <div className={`rf-card relative w-full max-w-md overflow-hidden ${url ? "" : "border-dashed border-edge-strong"} ${aspect}`}>
         {url ? (
           <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
@@ -283,8 +283,9 @@ export function ImageField({
             onClick={() => input.current?.click()}
             className="text-fg-muted hover:text-fg absolute inset-0 flex flex-col items-center justify-center gap-2 transition-colors"
           >
-            <ImageIcon size={36} />
-            <span className="text-[13px] font-semibold">Add a picture</span>
+            <span className="grid size-14 place-items-center rounded-full bg-[image:var(--grad-brand)] text-white shadow-glow"><ImageIcon size={26} /></span>
+            <span className="text-fg text-[15px] font-semibold">Add a picture</span>
+            <span className="text-fg-faint text-[12.5px]">From your photos or screenshots</span>
           </button>
         )}
         {busy && (
