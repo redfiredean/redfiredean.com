@@ -35,8 +35,6 @@ export type SiteConfig = {
   nav: Section[];
   /** Content page shelves, filled from YouTube playlists. Empty = one grid. */
   shelves: Shelf[];
-  /** The logo's four colours (FlameMark, favicon, Apple icon, share image). */
-  flame: { top: string; base: string; innerTop: string; innerBase: string };
   /** Overrides for the colour dials in tokens.css / red-fire.css, set on <html>. */
   cssVars: Record<string, string>;
   /** The smoke's dye, as 0-1 RGB: "fire" runs base → tip, "deep" runs dark → base. */
@@ -74,7 +72,6 @@ const DEAN: SiteConfig = {
   siteRepo: "redfiredean.com",
   nav: ["/games", "/content", "/reviews", "/about"],
   shelves: [],
-  flame: { top: "#FF5C12", base: "#C81E14", innerTop: "#C23A08", innerBase: "#A12204" },
   // Dean's colours are the ones written in tokens.css and red-fire.css.
   cssVars: {},
   smoke: {
@@ -117,8 +114,6 @@ const DEVON: SiteConfig = {
     { key: "trick-shots", title: "Trick Shots", playlistId: "PLRAXwSULRz88" },
     { key: "games", title: "Games", playlistId: "PLKkLTjgOa54E" },
   ],
-  // The same flame, hue-shifted: deep royal blue at the base, sky blue at the tip.
-  flame: { top: "#4FC3FF", base: "#1446D8", innerTop: "#0E5BC8", innerBase: "#0A2F9E" },
   cssVars: {
     "--accent-c": "0.16",
     "--accent-h": "255",

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getText } from "@/lib/content";
 import { SECTION_LABELS, SITE } from "@/lib/sites";
-import { FLAME_BASE, FLAME_INNER_BASE, FLAME_INNER_PATH, FLAME_INNER_TOP, FLAME_PATH, FLAME_TOP, FLAME_VIEWBOX } from "@/lib/flame";
+import { LOGO_DATA_URL, logoHeight } from "@/lib/logo-file";
 
 export const alt = SITE.id === "devon" ? "Blue Fire Devon: trick shots, videos and challenges" : "Red Fire Dean: games, videos and reviews";
 export const size = { width: 1200, height: 630 };
@@ -28,22 +28,8 @@ const ACCENT = SITE.og.accent;
 const { base: BASE, tip: TIP, band: BAND, glow: GLOW } = SITE.og;
 
 function Flame({ width }: { width: number }) {
-  return (
-    <svg width={width} height={Math.round((width * 1423) / 1568)} viewBox={FLAME_VIEWBOX}>
-      <defs>
-        <linearGradient id="g" x1="0.3" y1="0" x2="0.65" y2="1">
-          <stop offset="0" stopColor={FLAME_TOP} />
-          <stop offset="1" stopColor={FLAME_BASE} />
-        </linearGradient>
-        <linearGradient id="i" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={FLAME_INNER_TOP} />
-          <stop offset="1" stopColor={FLAME_INNER_BASE} />
-        </linearGradient>
-      </defs>
-      <path fill="url(#g)" fillRule="evenodd" d={FLAME_PATH} />
-      <path fill="url(#i)" d={FLAME_INNER_PATH} />
-    </svg>
-  );
+   
+  return <img src={LOGO_DATA_URL} width={width} height={logoHeight(width)} alt="" />;
 }
 
 /* The nav's section icons, with their accent detail lit. */

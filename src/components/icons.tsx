@@ -1,14 +1,6 @@
-import type { SVGProps } from "react";
-import {
-  FLAME_ASPECT,
-  FLAME_BASE,
-  FLAME_INNER_BASE,
-  FLAME_INNER_PATH,
-  FLAME_INNER_TOP,
-  FLAME_PATH,
-  FLAME_TOP,
-  FLAME_VIEWBOX,
-} from "@/lib/flame";
+import type { CSSProperties, SVGProps } from "react";
+import { FLAME_ASPECT, FLAME_INNER_PATH, FLAME_PATH, FLAME_VIEWBOX } from "@/lib/flame";
+import { SITE } from "@/lib/sites";
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -27,29 +19,24 @@ function base({ size = 20, ...rest }: P): SVGProps<SVGSVGElement> {
   };
 }
 
-/** The flame logo. `size` is its width. `mono` paints it white with brand-coloured
- *  tongues, for anywhere it sits on red (the brand tile, the cover cards). */
-export function FlameMark({ size = 28, mono = false, ...rest }: P & { mono?: boolean }) {
+/** The flame logo. `size` is its width.
+ *  Full colour is the artwork itself (public/logo/<site>.webp, 320px wide,
+ *  so sharp up to 160px on a retina screen). `mono` is the traced vector
+ *  silhouette in white with brand-coloured tongues, for anywhere it sits on
+ *  the brand colour (the admin badge, the title cards). Same outline, so the
+ *  two line up. */
+export function FlameMark({ size = 28, mono = false, className, style }: { size?: number; mono?: boolean; className?: string; style?: CSSProperties }) {
+  const height = Math.round(size / FLAME_ASPECT);
+  if (!mono) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={`/logo/${SITE.id}.webp`} width={size} height={height} alt="" aria-hidden decoding="async" draggable={false} className={className} style={style} />
+    );
+  }
   return (
-    <svg width={size} height={Math.round(size / FLAME_ASPECT)} viewBox={FLAME_VIEWBOX} aria-hidden {...rest}>
-      {!mono && (
-        <defs>
-          <linearGradient id="rf-flame" x1="0.3" y1="0" x2="0.65" y2="1">
-            <stop offset="0" stopColor={FLAME_TOP} />
-            <stop offset="1" stopColor={FLAME_BASE} />
-          </linearGradient>
-          <linearGradient id="rf-flame-inner" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={FLAME_INNER_TOP} />
-            <stop offset="1" stopColor={FLAME_INNER_BASE} />
-          </linearGradient>
-        </defs>
-      )}
-      <path fill={mono ? "#fff" : "url(#rf-flame)"} fillRule="evenodd" d={FLAME_PATH} />
-      <path
-        fill={mono ? "var(--brand-to)" : "url(#rf-flame-inner)"}
-        opacity={mono ? 0.7 : 1}
-        d={FLAME_INNER_PATH}
-      />
+    <svg width={size} height={height} viewBox={FLAME_VIEWBOX} aria-hidden className={className} style={style}>
+      <path fill="#fff" fillRule="evenodd" d={FLAME_PATH} />
+      <path fill="var(--brand-to)" opacity={0.7} d={FLAME_INNER_PATH} />
     </svg>
   );
 }

@@ -10,7 +10,7 @@ Two brothers' sites from ONE codebase. Dean's (redfiredean.com): his browser gam
 All design (components, `red-fire.css`, tokens, motion) is shared, so a design change lands on both sites. Never hardcode a colour, name or domain at a call site: put it in `sites.ts`. Sections a site doesn't have (`hasSection`) 404 on its full pages, and their modals render nothing.
 
 - **Vercel projects:** `redfiredean` and `bluefiredevon`, each with its own Neon database, Blob store and env vars. Same `ADMIN_PASSWORD`, separate `SESSION_SECRET`.
-- **Deploys:** one push to `main` builds and deploys both (a matrix in `deploy.yml`; Devon's project id is the `VERCEL_PROJECT_ID_DEVON` secret).
+- **Deploys:** one push to `main` builds and deploys both (a matrix in `deploy.yml`, each site with its own project-scoped token: `VERCEL_TOKEN` / `VERCEL_TOKEN_DEVON`, and project ids `VERCEL_PROJECT_ID` / `VERCEL_PROJECT_ID_DEVON`). Deploys upload with `--archive=tgz`: Hobby caps file uploads at 5,000 a day, and per-file uploads of two sites hit it.
 - **Schema changes go to BOTH databases:** `npm run db:push` (Dean) and `npm run db:push:devon`.
 - **Local Devon:** `npm run dev:devon` / `build:devon` read `.env.devon.local` (pull it with `vercel env pull .env.devon.local` linked to `bluefiredevon`). Run one dev server at a time from this folder.
 
@@ -44,7 +44,7 @@ Next keeps pages you leave alive but hidden. Anything that makes sound must rese
 - `src/styles/tokens.css` and `src/app/globals.css`. The only changes are the accent dials (`--accent-l/c/h`) and the brand pair (`--brand-from/--brand-to`). Each file's first line records the upstream commit.
 - `signature-background.tsx`, plus `smoke-background.tsx` and `lib/motion.ts` (via screenspace-admin's copies).
 
-**Logo.** Dean's flame, traced to vector in `lib/flame.ts` and drawn by `FlameMark` (`mono` = white for brand-coloured grounds). Its colours come from `SITE.flame` (blue for Devon). The favicon (`app/icon.tsx`, an SVG), Apple icon and share image use the same paths.
+**Logo.** Each kid's flame artwork: `public/logo/<site>.webp` (320px, what `FlameMark` shows) and `assets/logo-<site>.png` (660px, read by `lib/logo-file.ts` for the share image, favicon and Apple icon). The sources are `~/Pictures/Red Fire/Red Fire 3.0.png` and `Blue Fire.png`; re-export both sizes if they change. `FlameMark mono` (white, for brand-coloured grounds) is the traced vector outline in `lib/flame.ts`, which matches the artwork's shape.
 
 screenspace-admin's own tokens and globals lag upstream. Don't vendor those.
 

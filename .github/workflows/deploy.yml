@@ -41,4 +41,7 @@ jobs:
       - run: npm ci
       - run: npx vercel pull --yes --environment=production --token=${{ secrets[matrix.token] }}
       - run: npx vercel build --prod --token=${{ secrets[matrix.token] }}
-      - run: npx vercel deploy --prebuilt --prod --token=${{ secrets[matrix.token] }}
+      # --archive=tgz uploads the build as one archive instead of ~1,200
+      # files. The Hobby plan caps file uploads at 5,000 a day, and two sites
+      # per push used it up.
+      - run: npx vercel deploy --prebuilt --prod --archive=tgz --token=${{ secrets[matrix.token] }}
