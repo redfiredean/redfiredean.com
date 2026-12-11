@@ -6,8 +6,11 @@ import { useActionState, useEffect, useRef, useState, type ReactNode } from "rea
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/admin/actions";
 import { spring } from "@/lib/motion";
+import { parseYouTubeId, youtubeThumb } from "@/lib/format";
 import { PLATFORMS } from "@/lib/site";
-import { ImageIcon, StarIcon, TrashIcon } from "../icons";
+import { SITE } from "@/lib/sites";
+import { ImageIcon, PlusIcon, StarIcon, TrashIcon, YouTubeIcon } from "../icons";
+import { SortableList } from "./SortableList";
 
 export function Label({ children, help }: { children: ReactNode; help?: string }) {
   return (
@@ -333,6 +336,256 @@ export function ImageField({
         )}
       </div>
       {error && <p className="text-danger mt-2 text-[13px] font-semibold">{error}</p>}
+    </div>
+  );
+}
+
+const PILL_ON = "border-accent-line bg-accent-wash text-accent";
+
+/** One choice from a row of buttons (a video's shelf, say). */
+export function ChoicePicker({
+  name,
+  defaultValue,
+  options,
+}: {
+  name: string;
+  defaultValue: string;
+  options: { value: string; label: string }[];
+}) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button
+          key={o.value || "none"}
+          type="button"
+          onClick={() => setValue(o.value)}
+          aria-pressed={value === o.value}
+          className={`rf-btn h-11 px-4 text-[13px] ${value === o.value ? PILL_ON : "rf-btn-secondary text-fg-dim"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+      <input type="hidden" name={name} value={value} />
+    </div>
+  );
+}
+
+type ListItem = { key: string; text: string };
+
+/* Keys for list rows: only ever unique, never meaningful. */
+let nextListKey = 0;
+
+/**
+ * An ordered list of short texts (a trick shot's steps or rules): type in
+ * each box, "Add" puts a new one at the bottom, the bin takes one out, and
+ * the grip drags one to a new spot. Each box posts as `name`, in order.
+ */
+export function ListEditor({
+  name,
+  defaultValue,
+  addLabel,
+  placeholder,
+  numbered = false,
+}: {
+  name: string;
+  defaultValue: string[];
+  addLabel: string;
+  placeholder?: string;
+  numbered?: boolean;
+}) {
+  const make = (text: string): ListItem => ({ key: `${name}-${nextListKey++}`, text });
+  const [items, setItems] = useState<ListItem[]>(() => defaultValue.map(make));
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+
+  const update = (key: string, text: string) => setItems((cur) => cur.map((it) => (it.key === key ? { ...it, text } : it)));
+  const remove = (key: string) => setItems((cur) => cur.filter((it) => it.key !== key));
+  function add() {
+    const item = make("");
+    setItems((cur) => [...cur, item]);
+    setFocusKey(item.key);
+  }
+
+  return (
+    <div>
+      {items.length > 0 && (
+        <SortableList
+          items={items}
+          getKey={(it) => it.key}
+          getLabel={(it) => it.text || "this one"}
+          label={`${addLabel}, in order`}
+          onMove={async (keys) => {
+            setItems((cur) => {
+              const byKey = new Map(cur.map((it) => [it.key, it]));
+              return keys.map((k) => byKey.get(k)).filter((it): it is ListItem => !!it);
+            });
+            return true;
+          }}
+          renderItem={(it, handle) => (
+            <div className="rf-card flex items-start gap-2 p-2">
+              {handle}
+              {numbered && (
+                <span className="shadow-glow mt-2 grid size-7 shrink-0 place-items-center rounded-full bg-[image:var(--grad-brand)] text-[13px] font-extrabold text-white tabular-nums">
+                  {items.findIndex((x) => x.key === it.key) + 1}
+                </span>
+              )}
+              <textarea
+                name={name}
+                rows={2}
+                value={it.text}
+                placeholder={placeholder}
+                autoFocus={it.key === focusKey}
+                onChange={(e) => update(it.key, e.target.value)}
+                className="rf-field min-h-11 flex-1 resize-y [field-sizing:content]"
+              />
+              <button
+                type="button"
+                onClick={() => remove(it.key)}
+                aria-label="Take this one out"
+                className="rf-btn rf-btn-ghost size-11 shrink-0 px-0"
+              >
+                <TrashIcon size={18} />
+              </button>
+            </div>
+          )}
+        />
+      )}
+      <button type="button" onClick={add} className={`rf-btn rf-btn-secondary rf-btn-md h-11 ${items.length ? "mt-3" : ""}`}>
+        <PlusIcon size={18} /> {addLabel}
+      </button>
+    </div>
+  );
+}
+
+export type PickableVideo = { youtubeId: string; title: string; isShort: boolean; shelf: string | null };
+
+/**
+ * Picks one YouTube video: from the videos already on the site (opens on the
+ * `shelf` given), or from a pasted link. Posts the video's id as `name` and
+ * "1" as `${name}Short` when it's a Short, so it plays the right shape.
+ */
+export function VideoPicker({
+  name,
+  videos,
+  defaultId,
+  defaultShort = false,
+  shelf,
+}: {
+  name: string;
+  videos: PickableVideo[];
+  defaultId: string | null;
+  defaultShort?: boolean;
+  shelf?: string;
+}) {
+  const [id, setId] = useState(defaultId ?? "");
+  const [short, setShort] = useState(defaultShort);
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState(shelf && videos.some((v) => v.shelf === shelf) ? shelf : "");
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const picked = videos.find((v) => v.youtubeId === id);
+  const list = filter ? videos.filter((v) => v.shelf === filter) : videos;
+
+  function choose(youtubeId: string, isShort: boolean) {
+    setId(youtubeId);
+    setShort(isShort);
+    setOpen(false);
+    setError("");
+    setLink("");
+  }
+
+  function takePasted() {
+    const parsed = parseYouTubeId(link);
+    if (!parsed) return setError("That doesn't look like a YouTube link.");
+    const known = videos.find((v) => v.youtubeId === parsed);
+    choose(parsed, known ? known.isShort : link.includes("/shorts/"));
+  }
+
+  return (
+    <div>
+      <input type="hidden" name={name} value={id} />
+      <input type="hidden" name={`${name}Short`} value={short ? "1" : ""} />
+      {id ? (
+        <div className="rf-card flex max-w-md items-center gap-3 p-3">
+          <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-btn bg-black">
+            <img src={youtubeThumb(id)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-fg line-clamp-2 text-[14px] font-semibold">{picked?.title ?? "A YouTube video"}</p>
+            <p className="text-fg-muted mt-0.5 text-[12.5px]">{short ? "Short" : "Video"}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-fg-faint text-[13px]">No video picked yet.</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="rf-btn rf-btn-secondary rf-btn-md h-11">
+          <YouTubeIcon size={18} /> {open ? "Close" : id ? "Change video" : "Pick a video"}
+        </button>
+        {id && (
+          <button type="button" onClick={() => choose("", false)} className="rf-btn rf-btn-ghost rf-btn-md h-11">
+            <TrashIcon size={18} /> Remove
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div className="rf-card mt-3 p-3">
+          {SITE.shelves.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {[{ key: "", title: "All" }, ...SITE.shelves].map((s) => (
+                <button
+                  key={s.key || "all"}
+                  type="button"
+                  onClick={() => setFilter(s.key)}
+                  aria-pressed={filter === s.key}
+                  className={`rf-btn h-9 px-3.5 text-[12.5px] ${filter === s.key ? PILL_ON : "rf-btn-secondary text-fg-dim"}`}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </div>
+          )}
+          {list.length ? (
+            <div className="grid max-h-[26rem] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              {list.map((v) => (
+                <button
+                  key={v.youtubeId}
+                  type="button"
+                  onClick={() => choose(v.youtubeId, v.isShort)}
+                  className={`group rounded-btn p-1.5 text-left transition-colors hover:bg-wash-3 ${v.youtubeId === id ? "bg-accent-wash outline-2 outline-accent" : ""}`}
+                >
+                  <span className="relative block aspect-video overflow-hidden rounded-[6px] bg-black">
+                    <img src={youtubeThumb(v.youtubeId)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  </span>
+                  <span className="text-fg-dim mt-1.5 line-clamp-2 block text-[12px] leading-snug">{v.title}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-fg-muted px-1 py-4 text-[13px]">No videos here yet. Paste a link instead.</p>
+          )}
+          <div className="mt-3 flex gap-2">
+            <input
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  takePasted();
+                }
+              }}
+              placeholder="Or paste a YouTube link"
+              className="rf-field"
+            />
+            <button type="button" onClick={takePasted} className="rf-btn rf-btn-secondary h-[46px] shrink-0 px-5">
+              Use it
+            </button>
+          </div>
+          {error && <p className="text-danger mt-2 text-[13px] font-semibold">{error}</p>}
+        </div>
+      )}
     </div>
   );
 }

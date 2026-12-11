@@ -8,12 +8,13 @@ import { ArrowLeft } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
 import { getText, getVideo } from "@/lib/content";
 import { excerpt, youtubeThumb } from "@/lib/format";
-import { abs, breadcrumbs, deanPerson, JsonLd } from "@/lib/seo";
+import { abs, breadcrumbs, sitePerson, JsonLd } from "@/lib/seo";
+import { SITE } from "@/lib/sites";
 
 export async function generateMetadata({ params }: PageProps<"/content/[id]">): Promise<Metadata> {
   const video = await getVideo((await params).id);
   if (!video) return { title: "Video not found", robots: { index: false } };
-  const description = excerpt(video.description || `${video.title}, a video by Red Fire Dean.`, 160);
+  const description = excerpt(video.description || `${video.title}, a video by ${SITE.name}.`, 160);
   return {
     title: video.title,
     description,
@@ -47,7 +48,7 @@ async function VideoDetail({ params }: { params: Promise<{ id: string }> }) {
             embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
             contentUrl: watchUrl(video),
             url: abs(`/content/${video.youtubeId}`),
-            author: deanPerson({ youtube: text["links.youtube"], github: text["links.github"] }),
+            author: sitePerson({ youtube: text["links.youtube"], github: text["links.github"] }),
           },
           breadcrumbs([
             { name: "Home", path: "/" },
@@ -60,7 +61,7 @@ async function VideoDetail({ params }: { params: Promise<{ id: string }> }) {
         <ArrowLeft /> All videos
       </Link>
       <header className="mt-4 mb-10">
-        <p className="rf-eyebrow st-eyebrow">Red Fire Content</p>
+        <p className="rf-eyebrow st-eyebrow">{SITE.first} Content</p>
         <h1 className="text-fg mt-3 text-[clamp(32px,4.6vw,56px)] leading-[1.06] font-extrabold tracking-[-0.03em] text-balance">
           <Words text={video.title} />
         </h1>

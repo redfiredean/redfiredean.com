@@ -1,3 +1,4 @@
+import { hasSection, SITE } from "@/lib/sites";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -6,7 +7,7 @@ import { getText } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "What redfiredean.com knows about you: nothing. No accounts, no sign-ups, no ads and no tracking.",
+  description: `What ${SITE.domain} knows about you: nothing. No accounts, no sign-ups, no ads and no tracking.`,
   alternates: { canonical: "/privacy" },
 };
 
@@ -71,13 +72,15 @@ export default async function PrivacyPage() {
                 on a video, YouTube&apos;s own player loads, and YouTube may set cookies from then on.{" "}
                 <Out href="https://policies.google.com/privacy">Google&apos;s privacy policy</Out>
               </li>
-              <li>
-                <strong className="text-fg font-semibold">GitHub</strong> is where my games live. Each one loads from
-                GitHub Pages when you press &ldquo;Tap to play&rdquo;.{" "}
-                <Out href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-                  GitHub&apos;s privacy statement
-                </Out>
-              </li>
+              {hasSection("/games") && (
+                <li>
+                  <strong className="text-fg font-semibold">GitHub</strong> is where my games live. Each one loads from
+                  GitHub Pages when you press &ldquo;Tap to play&rdquo;.{" "}
+                  <Out href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+                    GitHub&apos;s privacy statement
+                  </Out>
+                </li>
+              )}
             </ul>
           </Section>
 

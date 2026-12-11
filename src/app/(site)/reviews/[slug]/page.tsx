@@ -8,9 +8,11 @@ import { ArrowLeft } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
 import { getReview, getText } from "@/lib/content";
 import { excerpt } from "@/lib/format";
-import { abs, breadcrumbs, deanPerson, JsonLd } from "@/lib/seo";
+import { abs, breadcrumbs, sitePerson, JsonLd } from "@/lib/seo";
+import { hasSection } from "@/lib/sites";
 
 export async function generateMetadata({ params }: PageProps<"/reviews/[slug]">): Promise<Metadata> {
+  if (!hasSection("/reviews")) return {};
   const review = await getReview((await params).slug);
   if (!review) return { title: "Review not found", robots: { index: false } };
   const title = `${review.gameTitle} review: ${review.rating}/5`;
@@ -32,6 +34,7 @@ export default function ReviewPage({ params }: PageProps<"/reviews/[slug]">) {
 }
 
 async function ReviewDetail({ params }: { params: Promise<{ slug: string }> }) {
+  if (!hasSection("/reviews")) notFound();
   const [review, text] = await Promise.all([getReview((await params).slug), getText()]);
   if (!review) notFound();
 
@@ -45,7 +48,7 @@ async function ReviewDetail({ params }: { params: Promise<{ slug: string }> }) {
             url: abs(`/reviews/${review.slug}`),
             reviewBody: review.body,
             datePublished: review.publishedAt ?? undefined,
-            author: deanPerson({ youtube: text["links.youtube"], github: text["links.github"] }),
+            author: sitePerson({ youtube: text["links.youtube"], github: text["links.github"] }),
             reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5, worstRating: 0.5 },
             itemReviewed: {
               "@type": "VideoGame",

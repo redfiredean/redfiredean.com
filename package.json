@@ -4,11 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:devon": "node --env-file=.env.devon.local node_modules/next/dist/bin/next dev",
     "build": "next build",
+    "build:devon": "node --env-file=.env.devon.local node_modules/next/dist/bin/next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "db:push": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs push",
+    "db:push:devon": "node --env-file=.env.devon.local node_modules/drizzle-kit/bin.cjs push",
     "db:studio": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs studio"
   },
   "dependencies": {

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import type { CSSProperties } from "react";
 import { Geist, Poppins } from "next/font/google";
 import { FocusMode } from "@/components/FocusMode";
 import { SignatureBackground } from "@/components/signature-background";
+import { SITE } from "@/lib/sites";
 import "./globals.css";
 
 /* ScreenSpace's pair, at ScreenSpace's weights: Poppins carries display AND
@@ -21,13 +23,13 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://redfiredean.com"),
-  title: { default: "Red Fire Dean", template: "%s · Red Fire Dean" },
-  description: "Games Dean built, videos of him playing, and his reviews of everything else.",
-  applicationName: "Red Fire Dean",
-  openGraph: { siteName: "Red Fire Dean", type: "website", locale: "en_US" },
+  metadataBase: new URL(SITE.url),
+  title: { default: SITE.name, template: `%s · ${SITE.name}` },
+  description: SITE.description,
+  applicationName: SITE.name,
+  openGraph: { siteName: SITE.name, type: "website", locale: "en_US" },
   twitter: { card: "summary_large_image" },
-  appleWebApp: { title: "Red Fire", statusBarStyle: "black-translucent" },
+  appleWebApp: { title: SITE.first, statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -37,7 +39,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${poppins.variable} ${geist.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-site={SITE.id}
+      className={`${poppins.variable} ${geist.variable}`}
+      // The site's colour dials (lib/sites.ts): empty for Dean, blue for Devon.
+      style={SITE.cssVars as CSSProperties}
+      suppressHydrationWarning
+    >
       <head>
         {/* Gates the staged entrances (red-fire.css): without JS nothing hides. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

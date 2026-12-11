@@ -1,8 +1,10 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CardGrid, EmptyState, GameCard } from "@/components/cards";
 import { PageHeader } from "@/components/PageHeader";
 import { abs, JsonLd } from "@/lib/seo";
 import { getGames, getText } from "@/lib/content";
+import { hasSection } from "@/lib/sites";
 
 export const metadata: Metadata = {
   title: "Games",
@@ -11,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function GamesPage() {
+  if (!hasSection("/games")) notFound();
   const [text, games] = await Promise.all([getText(), getGames()]);
   return (
     <>

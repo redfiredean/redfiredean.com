@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { rise } from "@/lib/motion";
 import { setOverlayOpen } from "@/lib/overlay";
-import { ChevronLeft, ChevronRight, CloseIcon, ContentIcon, GamesIcon, ReviewsIcon } from "./icons";
+import { ChallengeIcon, ChevronLeft, ChevronRight, CloseIcon, ContentIcon, GamesIcon, ReviewsIcon } from "./icons";
 import { ShareButton } from "./ShareButton";
 
 /*
@@ -130,6 +130,7 @@ const KINDS = {
   games: { noun: "Game", Icon: GamesIcon },
   content: { noun: "Video", Icon: ContentIcon },
   reviews: { noun: "Review", Icon: ReviewsIcon },
+  challenges: { noun: "Trick shot", Icon: ChallengeIcon },
 } as const;
 
 const ICON_BTN = "rf-btn rf-btn-ghost rf-btn-md size-10 px-0 disabled:pointer-events-none disabled:opacity-30";

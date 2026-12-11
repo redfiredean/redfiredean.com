@@ -1,22 +1,33 @@
-# redfiredean.com
+# redfiredean.com + bluefiredevon.com
 
-Dean's site: his browser games, his YouTube videos, and his game reviews. Dean is 12. Anything he sees (the admin, the publish-game skill, error messages) must be simple, friendly and jargon-free.
+Two brothers' sites from ONE codebase. Dean's (redfiredean.com): his browser games, his YouTube videos and his game reviews. Devon's (bluefiredevon.com): his YouTube videos on Trick Shots and Games shelves, and his Trick Shot Challenge. Both kids are young. Anything they see (the admin, the publish-game skill, error messages) must be simple, friendly and jargon-free.
 
 @AGENTS.md
+
+## Two sites, one codebase
+`NEXT_PUBLIC_SITE` (`dean`, the default, or `devon`) picks the site at build time. It's set per Vercel project and inlined into client code too. **Everything that differs between the sites lives in `src/lib/sites.ts`**: name, domain, YouTube channel, GitHub user, nav sections, playlist shelves, the logo's colours, the smoke dye, the share image colours, and the CSS colour-dial overrides (set as inline styles on `<html>`). Editable text is per site in `src/lib/site.ts` (`DEAN_TEXT` / `DEVON_TEXT`).
+
+All design (components, `red-fire.css`, tokens, motion) is shared, so a design change lands on both sites. Never hardcode a colour, name or domain at a call site: put it in `sites.ts`. Sections a site doesn't have (`hasSection`) 404 on its full pages, and their modals render nothing.
+
+- **Vercel projects:** `redfiredean` and `bluefiredevon`, each with its own Neon database, Blob store and env vars. Same `ADMIN_PASSWORD`, separate `SESSION_SECRET`.
+- **Deploys:** one push to `main` builds and deploys both (a matrix in `deploy.yml`; Devon's project id is the `VERCEL_PROJECT_ID_DEVON` secret).
+- **Schema changes go to BOTH databases:** `npm run db:push` (Dean) and `npm run db:push:devon`.
+- **Local Devon:** `npm run dev:devon` / `build:devon` read `.env.devon.local` (pull it with `vercel env pull .env.devon.local` linked to `bluefiredevon`). Run one dev server at a time from this folder.
 
 ## Stack
 Next.js 16 (App Router, `cacheComponents` on), React 19, Tailwind v4, Drizzle + Neon Postgres, Vercel Blob for uploaded images. Deployed to Vercel (Personal Projects team) by `.github/workflows/deploy.yml` on push to `main`.
 
 ## How content flows
-- **Games.** `src/lib/sync.ts` lists `github.com/redfiredean` repos. A new repo becomes a `games` row. If it has a `redfire.json` (written by the `/publish-game` skill), its title, description and platforms are applied and it shows. Without one it starts hidden. After a row exists the admin owns it, and the sync never overwrites edits.
-- **Videos.** Same file. It reads the channel's public RSS feed (latest 15) and inserts new videos. Older ones can be added by link in the admin.
+- **Games (Dean).** `src/lib/sync.ts` lists `github.com/redfiredean` repos. A new repo becomes a `games` row. If it has a `redfire.json` (written by the `/publish-game` skill), its title, description and platforms are applied and it shows. Without one it starts hidden. After a row exists the admin owns it, and the sync never overwrites edits.
+- **Videos.** Same file. It reads the channel's public RSS feed (latest 15) and inserts new videos. Older ones can be added by link in the admin. On a site with `shelves` (Devon's), it also reads each shelf's playlist feed: new videos are inserted on that shelf, and videos on no shelf are filed onto it. A shelf set in the admin is never overwritten.
+- **Trick Shot Challenge (Devon).** The `challenges` table: title, description, thumbnail, the result video and the how-to video (YouTube ids plus a Short flag), and ordered `steps` and `rules` text arrays. Edited only in the admin (`ListEditor` and `VideoPicker` in `components/admin/fields.tsx`). `scripts/seed-devon.ts` added the example "Staircase Cup Drop".
 - **Triggers.** `POST /api/sync` (throttled to 1/min, public): a beacon on every public page, the skill after publishing, and the admin's "Check now". There's also a daily Vercel cron (`GET`, `CRON_SECRET`).
 - **Caching.** All public reads in `src/lib/content.ts` are `'use cache'` under the single `content` tag. Admin actions call `updateTag`, and sync calls `revalidateTag(..., { expire: 0 })`.
 - **Fun facts.** `src/lib/game-stats.ts` reads each game's repo (lines of code, saves, days, languages) from GitHub, cached for days under the same tag. 3 API calls a game, anonymous unless `GITHUB_TOKEN` is set. On failure `FunFacts` just hides.
 - **Video stats.** `src/lib/video-stats.ts`: the YouTube Data API when `YOUTUBE_API_KEY` is set (views, likes, comments, length). Without it: the watch page, then the channel feed (latest 15) for views and likes. Cached for hours; on failure `VideoFacts` hides.
 
 ## Modals
-A game, video or review clicked inside the site opens as a modal over the page; a refresh or shared link opens the full page. It's Next's parallel + intercepting routes: `src/app/(site)/@modal/(.)games/[slug]` etc. `@modal/[...catchAll]` and `@modal/page.tsx` return null so any other navigation closes it. Both versions render the same bodies from `components/details.tsx`, so edit content there (the modal passes `share={false}`; its toolbar has Share).
+A game, video, review or challenge clicked inside the site opens as a modal over the page; a refresh or shared link opens the full page. It's Next's parallel + intercepting routes: `src/app/(site)/@modal/(.)games/[slug]` etc. `@modal/[...catchAll]` and `@modal/page.tsx` return null so any other navigation closes it. Both versions render the same bodies from `components/details.tsx`, so edit content there (the modal passes `share={false}`; its toolbar has Share).
 
 `ModalFrame` (scrim, panel, open/close motion) lives in each kind's `layout.tsx`, so it stays mounted through next/previous; the page supplies `ModalToolbar` + `ModalBody`. The modal pages use `generateStaticParams` and `instant = false`: blocking keeps the current item on screen until the next is ready, so swaps never flash a skeleton. Don't "fix" Next's URL-data warning with a `<Suspense>` around the page, which brings the flash back. Next/previous use `router.replace`, so one Back always returns to the list.
 
@@ -26,14 +37,14 @@ Next keeps pages you leave alive but hidden. Anything that makes sound must rese
 `lib/music.ts`: a looping crackling fire (`public/sounds/fire.m4a`, 64kbps mono AAC, streamed) at 50% through a Web Audio gain node. It lives outside React, so it carries across pages. `autoStart` plays it on the first click, tap or key (browsers block sound before that); the flame button's "off" is remembered in localStorage. Starting a game or a video calls `stopMusic()`, and their buttons carry `data-no-autosound` so a first click there doesn't start the fire.
 
 ## Admin
-`/admin` uses one password (`ADMIN_PASSWORD` env). The session cookie is HMAC-signed with `SESSION_SECRET + ADMIN_PASSWORD`, so changing the password logs every device out. `src/proxy.ts` is only the fast redirect. Every admin page and server action calls `requireAdmin()` itself. Editable site text is declared in `src/lib/site.ts` (`TEXT_GROUPS`), and the Words page renders from it.
+`/admin` uses one password (`ADMIN_PASSWORD` env). The session cookie is HMAC-signed with `SESSION_SECRET + ADMIN_PASSWORD`, so changing the password logs every device out. `src/proxy.ts` is only the fast redirect. Every admin page and server action calls `requireAdmin()` itself. Editable site text is declared in `src/lib/site.ts` (`TEXT_GROUPS`, per site), and the Words page renders from it.
 
 ## Design
-**The ScreenSpace AI design kit, with a red accent.** The kit files are vendored from `~/Projects/screenspace-ai`, the source of truth:
+**The ScreenSpace AI design kit, with a red accent (blue on Devon's site, via `sites.ts`).** The kit files are vendored from `~/Projects/screenspace-ai`, the source of truth:
 - `src/styles/tokens.css` and `src/app/globals.css`. The only changes are the accent dials (`--accent-l/c/h`) and the brand pair (`--brand-from/--brand-to`). Each file's first line records the upstream commit.
 - `signature-background.tsx`, plus `smoke-background.tsx` and `lib/motion.ts` (via screenspace-admin's copies).
 
-**Logo.** Dean's flame, traced to vector in `lib/flame.ts` and drawn by `FlameMark` (`mono` = white for red grounds). The favicon (`app/icon.svg`), Apple icon and share image use the same paths.
+**Logo.** Dean's flame, traced to vector in `lib/flame.ts` and drawn by `FlameMark` (`mono` = white for brand-coloured grounds). Its colours come from `SITE.flame` (blue for Devon). The favicon (`app/icon.tsx`, an SVG), Apple icon and share image use the same paths.
 
 screenspace-admin's own tokens and globals lag upstream. Don't vendor those.
 
@@ -55,4 +66,5 @@ Every admin save and every sync that finds something new pings IndexNow (`lib/in
 ## Commands
 - `npm run dev`. Env comes from `vercel env pull .env.local`.
 - `npm run db:push` applies schema changes to Neon.
-- `npx tsx --env-file=.env.local scripts/seed.ts` is the one-time import plus descriptions for the original games.
+- `npx tsx --env-file=.env.local scripts/seed.ts` is the one-time import plus descriptions for Dean's original games.
+- `npm run dev:devon`, `npm run build:devon`, `npm run db:push:devon`: the same against Devon's site.

@@ -1,5 +1,8 @@
+import { SITE } from "./sites";
+
 /**
- * Every piece of site text Dean can edit in the admin. The admin "Words" page
+ * Every piece of site text the kid can edit in the admin (Dean's and Devon's
+ * lists differ: each site only has its own sections). The admin "Words" page
  * renders straight from this list, so adding an entry here is all it takes to
  * make a new bit of text editable.
  */
@@ -13,11 +16,11 @@ export type TextField = {
 
 export type TextGroup = { title: string; fields: TextField[] };
 
-export const GITHUB_USER = "redfiredean";
-export const YOUTUBE_CHANNEL_ID = "UC9W0KcXWjOSfCMno3CI5RNw";
-export const SITE_REPO = "redfiredean.com";
+export const GITHUB_USER = SITE.githubUser ?? "";
+export const YOUTUBE_CHANNEL_ID = SITE.youtubeChannelId;
+export const SITE_REPO = SITE.siteRepo;
 
-export const TEXT_GROUPS: TextGroup[] = [
+const DEAN_TEXT: TextGroup[] = [
   {
     title: "Home page",
     fields: [
@@ -116,6 +119,95 @@ export const TEXT_GROUPS: TextGroup[] = [
     ],
   },
 ];
+
+const DEVON_TEXT: TextGroup[] = [
+  {
+    title: "Home page",
+    fields: [
+      {
+        key: "home.title",
+        label: "Big headline",
+        default: "It took me fifty misses to land these. Now it's your turn.",
+      },
+      {
+        key: "home.intro",
+        label: "Intro under the headline",
+        multiline: true,
+        default:
+          "I film trick shots and play games on YouTube. Pick a challenge, follow my steps, set it up in your own house, and see if you can land it too.",
+      },
+    ],
+  },
+  {
+    title: "Content page",
+    fields: [
+      {
+        key: "content.intro",
+        label: "Intro",
+        multiline: true,
+        default:
+          "Trick shots on one shelf, games on the other. New uploads from my YouTube channel show up here on their own.",
+      },
+    ],
+  },
+  {
+    title: "Trick Shot Challenge page",
+    fields: [
+      {
+        key: "challenges.intro",
+        label: "Intro",
+        multiline: true,
+        default:
+          "Every shot here comes with the setup, the steps and the rules. Land one, film it, and send me the proof.",
+      },
+    ],
+  },
+  {
+    title: "About page",
+    fields: [
+      { key: "about.title", label: "Headline", default: "Hey, I'm Devon." },
+      {
+        key: "about.body",
+        label: "Your story",
+        help: "Leave a blank line between paragraphs.",
+        multiline: true,
+        default:
+          "This is placeholder text. Swap it for your story: what got you into trick shots, the first one you ever landed, and how Blue Fire got its name.\n\nTell people which shot took you the most tries and which one you're proudest of. What's the craziest shot you want to land next?\n\nFinish with what's coming next, so people have a reason to come back.",
+      },
+      {
+        key: "about.photo",
+        label: "Photo",
+        help: "Optional. A picture of you, your setup, or your avatar.",
+        default: "/devon.webp",
+      },
+    ],
+  },
+  {
+    title: "Privacy page",
+    fields: [
+      {
+        key: "privacy.contact",
+        label: "How to ask a question",
+        help: "Shown at the bottom of the Privacy page.",
+        multiline: true,
+        default: "Got a question about any of this? Leave a comment on my YouTube channel and a grown-up will get back to you.",
+      },
+    ],
+  },
+  {
+    title: "Links & footer",
+    fields: [
+      { key: "links.youtube", label: "YouTube link", default: "https://www.youtube.com/@BlueFireDevon" },
+      {
+        key: "footer.tagline",
+        label: "Footer line",
+        default: "Every trick shot here was landed by Devon.",
+      },
+    ],
+  },
+];
+
+export const TEXT_GROUPS: TextGroup[] = SITE.id === "devon" ? DEVON_TEXT : DEAN_TEXT;
 
 export const TEXT_DEFAULTS: Record<string, string> = Object.fromEntries(
   TEXT_GROUPS.flatMap((g) => g.fields.map((f) => [f.key, f.default])),

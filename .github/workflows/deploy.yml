@@ -1,4 +1,7 @@
-# Deploys to Vercel (Darren's "Personal Projects" team) on every push to main.
+# Deploys both sites to Vercel (Darren's "Personal Projects" team) on every
+# push to main: redfiredean.com and bluefiredevon.com are one codebase, so a
+# change here ships to both. Each Vercel project holds its own env vars,
+# including NEXT_PUBLIC_SITE, which `vercel pull` brings into the build.
 # Vercel's own Git integration can only see the GitHub account that owns the
 # Vercel team, so this Action does the deploy with a scoped token instead.
 name: Deploy
@@ -8,17 +11,24 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
-env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    strategy:
+      # One site failing to build doesn't stop the other from shipping.
+      fail-fast: false
+      matrix:
+        include:
+          - site: dean
+            project: VERCEL_PROJECT_ID
+          - site: devon
+            project: VERCEL_PROJECT_ID_DEVON
+    concurrency:
+      group: deploy-${{ matrix.site }}
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[matrix.project] }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

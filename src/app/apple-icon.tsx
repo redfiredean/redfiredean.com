@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SITE } from "@/lib/sites";
 import { FLAME_BASE, FLAME_INNER_BASE, FLAME_INNER_PATH, FLAME_INNER_TOP, FLAME_PATH, FLAME_TOP, FLAME_VIEWBOX } from "@/lib/flame";
 
 export const size = { width: 180, height: 180 };
@@ -14,7 +15,7 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "radial-gradient(circle at 50% 70%, #4a1208, #121011 72%)",
+          background: `radial-gradient(circle at 50% 70%, ${SITE.og.appleGround}, #121011 72%)`,
         }}
       >
         <svg width="128" height="116" viewBox={FLAME_VIEWBOX}>

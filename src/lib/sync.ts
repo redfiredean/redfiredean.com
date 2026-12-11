@@ -3,9 +3,12 @@ import { eq, min, sql } from "drizzle-orm";
 import { db, games, settings, videos } from "@/db";
 import { cleanText, slugify, titleFromRepo } from "./format";
 import { GITHUB_USER, PLATFORMS, SITE_REPO, YOUTUBE_CHANNEL_ID } from "./site";
+import { SITE } from "./sites";
 
 /**
- * Pulls new games from Dean's GitHub and new videos from his YouTube feed.
+ * Pulls new games from Dean's GitHub and new videos from the kid's YouTube
+ * feed. On a site with shelves (Devon's), each shelf's playlist feed is read
+ * too, which adds its videos and files them on that shelf.
  *
  * Insert-only by design: once a row exists, the admin owns it and the sync
  * never overwrites Dean's edits. Two narrow exceptions, both "fill a blank":
@@ -18,7 +21,7 @@ import { GITHUB_USER, PLATFORMS, SITE_REPO, YOUTUBE_CHANNEL_ID } from "./site";
  */
 
 const THROTTLE_MS = 60_000;
-const UA = "redfiredean.com-sync";
+const UA = `${SITE.domain}-sync`;
 
 type Repo = {
   name: string;
@@ -47,6 +50,8 @@ export type SyncResult = {
   newGames: number;
   newVideos: number;
   updatedGames: number;
+  /** Videos filed onto a shelf from a playlist. */
+  updatedVideos: number;
   errors: string[];
   /** Public pages that appeared or changed, for IndexNow. */
   paths: string[];
@@ -244,51 +249,91 @@ function tag(xml: string, name: string): string | null {
   return m ? decodeEntities(m[1].trim()) : null;
 }
 
-async function syncYouTube(result: SyncResult) {
-  const res = await fetch(
-    `https://www.youtube.com/feeds/videos.xml?channel_id=${YOUTUBE_CHANNEL_ID}`,
-    { headers: { "User-Agent": UA }, cache: "no-store" },
-  );
+type FeedEntry = { id: string; title: string; description: string; published: string | null; isShort: boolean };
+
+async function readFeed(query: string, label: string, result: SyncResult): Promise<FeedEntry[] | null> {
+  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?${query}`, {
+    headers: { "User-Agent": UA },
+    cache: "no-store",
+  });
   if (!res.ok) {
-    result.errors.push(`YouTube ${res.status}`);
-    return;
+    result.errors.push(`${label} ${res.status}`);
+    return null;
   }
   const xml = await res.text();
-  const entries = xml.split("<entry>").slice(1);
-  // Feed is newest-first; insert oldest-first so the newest ends up on top.
-  for (const entry of entries.reverse()) {
-    const id = tag(entry, "yt:videoId");
-    if (!id) continue;
-    const [hit] = await db.select({ id: videos.id }).from(videos).where(eq(videos.youtubeId, id));
-    if (hit) continue;
-    const link = entry.match(/<link rel="alternate" href="([^"]+)"/)?.[1] ?? "";
-    const published = tag(entry, "published");
+  return xml
+    .split("<entry>")
+    .slice(1)
+    .flatMap((entry) => {
+      const id = tag(entry, "yt:videoId");
+      if (!id) return [];
+      const link = entry.match(/<link rel="alternate" href="([^"]+)"/)?.[1] ?? "";
+      return [
+        {
+          id,
+          title: cleanText(tag(entry, "title") ?? "") || "Untitled video",
+          description: cleanText(tag(entry, "media:description") ?? ""),
+          published: tag(entry, "published"),
+          isShort: link.includes("/shorts/"),
+        },
+      ];
+    });
+}
+
+/**
+ * Inserts the entries it hasn't seen. With a `shelf`, it also files videos it
+ * already has onto that shelf, but only ones still on no shelf, so a shelf
+ * picked in the admin is never overwritten.
+ */
+async function addEntries(entries: FeedEntry[], result: SyncResult, shelf: string | null) {
+  // Feeds are newest-first; insert oldest-first so the newest ends up on top.
+  for (const e of [...entries].reverse()) {
+    const [hit] = await db.select({ id: videos.id, shelf: videos.shelf }).from(videos).where(eq(videos.youtubeId, e.id));
+    if (hit) {
+      if (shelf && !hit.shelf) {
+        await db.update(videos).set({ shelf }).where(eq(videos.id, hit.id));
+        result.updatedVideos++;
+        result.paths.push(`/content/${e.id}`);
+      }
+      continue;
+    }
     await db.insert(videos).values({
-      youtubeId: id,
-      title: cleanText(tag(entry, "title") ?? "") || "Untitled video",
-      description: cleanText(tag(entry, "media:description") ?? ""),
-      publishedAt: published ? new Date(published) : null,
-      isShort: link.includes("/shorts/"),
+      youtubeId: e.id,
+      title: e.title,
+      description: e.description,
+      publishedAt: e.published ? new Date(e.published) : null,
+      isShort: e.isShort,
+      shelf,
       position: await nextTopPosition(videos),
     });
     result.newVideos++;
-    result.paths.push(`/content/${id}`);
+    result.paths.push(`/content/${e.id}`);
+  }
+}
+
+async function syncYouTube(result: SyncResult) {
+  const uploads = await readFeed(`channel_id=${YOUTUBE_CHANNEL_ID}`, "YouTube", result);
+  if (uploads) await addEntries(uploads, result, null);
+  // After the uploads, so a new video lands first, then gets filed on its shelf.
+  for (const s of SITE.shelves) {
+    const entries = await readFeed(`playlist_id=${s.playlistId}`, `Playlist ${s.title}`, result);
+    if (entries) await addEntries(entries, result, s.key);
   }
 }
 
 export async function runSync({ force = false } = {}): Promise<SyncResult> {
-  const result: SyncResult = { ran: false, newGames: 0, newVideos: 0, updatedGames: 0, errors: [], paths: [] };
+  const result: SyncResult = { ran: false, newGames: 0, newVideos: 0, updatedGames: 0, updatedVideos: 0, errors: [], paths: [] };
   if (!(await claimSlot(force))) return result;
   result.ran = true;
   await Promise.all([
-    syncGitHub(result).catch((e) => void result.errors.push(`GitHub: ${String(e)}`)),
+    GITHUB_USER ? syncGitHub(result).catch((e) => void result.errors.push(`GitHub: ${String(e)}`)) : null,
     syncYouTube(result).catch((e) => void result.errors.push(`YouTube: ${String(e)}`)),
   ]);
   return result;
 }
 
 export function changed(r: SyncResult) {
-  return r.newGames + r.newVideos + r.updatedGames > 0;
+  return r.newGames + r.newVideos + r.updatedGames + r.updatedVideos > 0;
 }
 
 /** The pages a sync touched, plus the lists and home that show them. */

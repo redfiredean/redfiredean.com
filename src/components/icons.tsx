@@ -27,7 +27,7 @@ function base({ size = 20, ...rest }: P): SVGProps<SVGSVGElement> {
   };
 }
 
-/** Dean's flame logo. `size` is its width. `mono` paints it white with red
+/** The flame logo. `size` is its width. `mono` paints it white with brand-coloured
  *  tongues, for anywhere it sits on red (the brand tile, the cover cards). */
 export function FlameMark({ size = 28, mono = false, ...rest }: P & { mono?: boolean }) {
   return (
@@ -199,6 +199,14 @@ export const ReviewsIcon = (p: P) => (
     />
   </svg>
 );
+/* A ball arcing over and dropping into a cup: the trick shot. */
+export const ChallengeIcon = (p: P) => (
+  <svg {...base(p)} strokeWidth={1.8}>
+    <path d="M7.2 13.2h9.6l-1.3 6.6a1.4 1.4 0 0 1-1.4 1.2H9.9a1.4 1.4 0 0 1-1.4-1.2z" />
+    <path d="M3.4 12.4C4.6 7 9.6 3.6 14.4 5.4" strokeDasharray="0.1 2.9" strokeWidth={2.2} />
+    <circle cx="17.3" cy="8" r="2" stroke="none" style={ACCENT} />
+  </svg>
+);
 export const AboutIcon = (p: P) => (
   <svg {...base(p)} strokeWidth={1.8}>
     <circle cx="12" cy="12" r="9.2" />
@@ -255,5 +263,6 @@ export const SECTION_ICONS = {
   "/games": GamesIcon,
   "/content": ContentIcon,
   "/reviews": ReviewsIcon,
+  "/challenges": ChallengeIcon,
   "/about": AboutIcon,
 } as const;

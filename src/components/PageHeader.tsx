@@ -1,22 +1,23 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SITE } from "@/lib/sites";
 import { SECTION_ICONS } from "./icons";
 import { Stage, Words } from "./Stage";
 
 type Section = keyof typeof SECTION_ICONS;
 
-/** The section's icon beside the "Red Fire" eyebrow. */
+/** The section's icon beside the "Red Fire" / "Blue Fire" eyebrow. */
 function Eyebrow({ section }: { section?: Section }) {
   const Icon = section ? SECTION_ICONS[section] : null;
   return (
     <p className="st-eyebrow flex items-center gap-2 [--icon-accent-o:1] [--icon-accent:var(--accent)]">
       {Icon && <Icon size={18} className="text-fg-muted" />}
-      <span className="rf-eyebrow">Red Fire</span>
+      <span className="rf-eyebrow">{SITE.first}</span>
     </p>
   );
 }
 
-/** "Red Fire" eyebrow over the section name, staged like a keynote chapter. */
+/** The site's eyebrow over the section name, staged like a keynote chapter. */
 export function PageHeader({
   title,
   intro,
@@ -49,7 +50,7 @@ export function SectionHeading({
   linkLabel,
 }: {
   title: string;
-  href?: "/games" | "/content" | "/reviews";
+  href?: Exclude<Section, "/about">;
   linkLabel?: string;
 }) {
   return (

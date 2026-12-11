@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { SECTION_LABELS, SITE } from "@/lib/sites";
 import { GitHubIcon, SECTION_ICONS, YouTubeIcon } from "./icons";
 import { FireBand } from "./FireBand";
 import { Wordmark } from "./SiteHeader";
 
-export function SiteFooter({ youtube, github, tagline }: { youtube: string; github: string; tagline: string }) {
+export function SiteFooter({ youtube, github, tagline }: { youtube: string; github?: string; tagline: string }) {
   return (
     <footer className="border-sep relative isolate mt-28 overflow-hidden border-t safe-bottom">
       {/* The nav's fire, licking up from the very bottom of the page. */}
@@ -19,25 +20,27 @@ export function SiteFooter({ youtube, github, tagline }: { youtube: string; gith
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          {(["/games", "/content", "/reviews", "/about"] as const).map((href) => {
+          {SITE.nav.map((href) => {
             const Icon = SECTION_ICONS[href];
             return (
               <Link
                 key={href}
                 href={href}
-                className="rf-btn rf-btn-ghost rf-btn-md rf-smoke-host capitalize hover:[--icon-accent-o:1] hover:[--icon-accent:var(--accent)]"
+                className="rf-btn rf-btn-ghost rf-btn-md rf-smoke-host hover:[--icon-accent-o:1] hover:[--icon-accent:var(--accent)]"
               >
                 <Icon size={16} />
-                {href.slice(1)}
+                {SECTION_LABELS[href]}
               </Link>
             );
           })}
           <a href={youtube} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md rf-smoke-host ml-2 w-11 px-0" aria-label="YouTube">
             <YouTubeIcon />
           </a>
-          <a href={github} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md rf-smoke-host w-11 px-0" aria-label="GitHub">
-            <GitHubIcon />
-          </a>
+          {github && (
+            <a href={github} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary rf-btn-md rf-smoke-host w-11 px-0" aria-label="GitHub">
+              <GitHubIcon />
+            </a>
+          )}
         </div>
       </div>
     </footer>

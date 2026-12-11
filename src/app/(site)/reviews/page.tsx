@@ -1,8 +1,10 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CardGrid, EmptyState, ReviewCard } from "@/components/cards";
 import { PageHeader } from "@/components/PageHeader";
 import { abs, JsonLd } from "@/lib/seo";
 import { getReviews, getText } from "@/lib/content";
+import { hasSection } from "@/lib/sites";
 
 export const metadata: Metadata = {
   title: "Reviews",
@@ -11,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ReviewsPage() {
+  if (!hasSection("/reviews")) notFound();
   const [text, reviews] = await Promise.all([getText(), getReviews()]);
   return (
     <>

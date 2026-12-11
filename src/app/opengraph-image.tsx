@@ -2,15 +2,16 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getText } from "@/lib/content";
+import { SECTION_LABELS, SITE } from "@/lib/sites";
 import { FLAME_BASE, FLAME_INNER_BASE, FLAME_INNER_PATH, FLAME_INNER_TOP, FLAME_PATH, FLAME_TOP, FLAME_VIEWBOX } from "@/lib/flame";
 
-export const alt = "Red Fire Dean: games, videos and reviews";
+export const alt = SITE.id === "devon" ? "Blue Fire Devon: trick shots, videos and challenges" : "Red Fire Dean: games, videos and reviews";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /* The share card, drawn from the site's own pieces: the near-black ground,
-   the dot grid lit red where the smoke would be, the fire along the bottom,
-   the header's wordmark, Dean's homepage headline (so it follows his edits)
+   the dot grid lit in the site's colour where the smoke would be, the fire along the bottom,
+   the header's wordmark, the kid's homepage headline (so it follows their edits)
    and the nav's section pills. Poppins is the site's display face; the image
    renderer needs the raw font files, so they live in /assets. */
 
@@ -23,7 +24,8 @@ const [extraBold, semiBold, medium] = await Promise.all(
 const GROUND = "#0b0a0c";
 const FG = "#e6e4e8";
 const MUTED = "#8e8a93";
-const ACCENT = "#ff5a3d";
+const ACCENT = SITE.og.accent;
+const { base: BASE, tip: TIP, band: BAND, glow: GLOW } = SITE.og;
 
 function Flame({ width }: { width: number }) {
   return (
@@ -67,7 +69,17 @@ const ICONS = {
       <path d="M12 6.4l1.15 2.35 2.6.38-1.88 1.83.44 2.58L12 12.33l-2.31 1.21.44-2.58-1.88-1.83 2.6-.38z" fill={ACCENT} stroke="none" />
     </>
   ),
+  "Trick Shot Challenge": (
+    <>
+      <path d="M7.2 13.2h9.6l-1.3 6.6a1.4 1.4 0 0 1-1.4 1.2H9.9a1.4 1.4 0 0 1-1.4-1.2z" />
+      <path d="M3.4 12.4C4.6 7 9.6 3.6 14.4 5.4" strokeDasharray="0.1 2.9" strokeWidth="2.2" />
+      <circle cx="17.3" cy="8" r="2" fill={ACCENT} stroke="none" />
+    </>
+  ),
 };
+
+/* The nav's sections, minus About. */
+const PILLS = SITE.nav.filter((h) => h !== "/about").map((h) => SECTION_LABELS[h] as keyof typeof ICONS);
 
 export default async function OpenGraphImage() {
   const text = await getText();
@@ -77,14 +89,14 @@ export default async function OpenGraphImage() {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: GROUND, fontFamily: "Poppins", color: FG }}>
-        {/* Smoke: soft red light where the cursor has been. */}
+        {/* Smoke: soft light in the logo's colours where the cursor has been. */}
         <div
           style={{
             position: "absolute",
             inset: 0,
             display: "flex",
             backgroundImage:
-              "radial-gradient(520px 380px at 88% 30%, rgba(200,30,20,0.34), transparent 70%), radial-gradient(640px 300px at 18% 105%, rgba(255,92,18,0.22), transparent 72%)",
+              `radial-gradient(520px 380px at 88% 30%, rgba(${BASE},0.34), transparent 70%), radial-gradient(640px 300px at 18% 105%, rgba(${TIP},0.22), transparent 72%)`,
           }}
         />
         {/* The dot grid, a ground-coloured sheet with pinholes the light shows through. */}
@@ -108,7 +120,7 @@ export default async function OpenGraphImage() {
             height: 170,
             display: "flex",
             backgroundImage:
-              "radial-gradient(220px 120px at 8% 100%, rgba(255,106,26,0.45), transparent 75%), radial-gradient(260px 140px at 30% 100%, rgba(227,25,47,0.4), transparent 75%), radial-gradient(240px 130px at 52% 100%, rgba(255,130,40,0.38), transparent 75%), radial-gradient(260px 140px at 74% 100%, rgba(227,25,47,0.42), transparent 75%), radial-gradient(220px 120px at 95% 100%, rgba(255,106,26,0.4), transparent 75%)",
+              `radial-gradient(220px 120px at 8% 100%, rgba(${BAND[0]},0.45), transparent 75%), radial-gradient(260px 140px at 30% 100%, rgba(${BAND[1]},0.4), transparent 75%), radial-gradient(240px 130px at 52% 100%, rgba(${BAND[2]},0.38), transparent 75%), radial-gradient(260px 140px at 74% 100%, rgba(${BAND[1]},0.42), transparent 75%), radial-gradient(220px 120px at 95% 100%, rgba(${BAND[0]},0.4), transparent 75%)`,
           }}
         />
 
@@ -120,7 +132,7 @@ export default async function OpenGraphImage() {
               width: 520,
               height: 520,
               display: "flex",
-              backgroundImage: "radial-gradient(circle, rgba(255,90,20,0.32), transparent 62%)",
+              backgroundImage: `radial-gradient(circle, rgba(${GLOW},0.32), transparent 62%)`,
             }}
           />
           <Flame width={330} />
@@ -131,7 +143,7 @@ export default async function OpenGraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <Flame width={52} />
             <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: -0.5 }}>
-              Red Fire<span style={{ color: MUTED, fontWeight: 600, marginLeft: 10 }}>Dean</span>
+              {SITE.first}<span style={{ color: MUTED, fontWeight: 600, marginLeft: 10 }}>{SITE.kid}</span>
             </div>
           </div>
 
@@ -150,7 +162,7 @@ export default async function OpenGraphImage() {
 
           {/* The nav's sections as pills. */}
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            {(Object.keys(ICONS) as (keyof typeof ICONS)[]).map((label) => (
+            {PILLS.map((label) => (
               <div
                 key={label}
                 style={{
@@ -172,7 +184,7 @@ export default async function OpenGraphImage() {
                 {label}
               </div>
             ))}
-            <div style={{ display: "flex", marginLeft: "auto", fontSize: 24, fontWeight: 500, color: MUTED }}>redfiredean.com</div>
+            <div style={{ display: "flex", marginLeft: "auto", fontSize: 24, fontWeight: 500, color: MUTED }}>{SITE.domain}</div>
           </div>
         </div>
       </div>

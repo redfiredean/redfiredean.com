@@ -8,9 +8,11 @@ import { ArrowLeft } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
 import { getGame, getText } from "@/lib/content";
 import { excerpt } from "@/lib/format";
-import { abs, breadcrumbs, deanPerson, JsonLd } from "@/lib/seo";
+import { abs, breadcrumbs, sitePerson, JsonLd } from "@/lib/seo";
+import { hasSection, SITE } from "@/lib/sites";
 
 export async function generateMetadata({ params }: PageProps<"/games/[slug]">): Promise<Metadata> {
+  if (!hasSection("/games")) return {};
   const game = await getGame((await params).slug);
   if (!game) return { title: "Game not found", robots: { index: false } };
   const description = excerpt(game.description || `${game.title}, a game made by Red Fire Dean.`, 160);
@@ -31,6 +33,7 @@ export default function GamePage({ params }: PageProps<"/games/[slug]">) {
 }
 
 async function GameDetail({ params }: { params: Promise<{ slug: string }> }) {
+  if (!hasSection("/games")) notFound();
   const [game, text] = await Promise.all([getGame((await params).slug), getText()]);
   if (!game) notFound();
   const links = { youtube: text["links.youtube"], github: text["links.github"] };
@@ -49,8 +52,8 @@ async function GameDetail({ params }: { params: Promise<{ slug: string }> }) {
             applicationCategory: "Game",
             operatingSystem: game.platforms.includes("Browser") ? "Web browser" : game.platforms.join(", "),
             datePublished: game.releaseDate ?? undefined,
-            author: deanPerson(links),
-            creator: { "@id": abs("/#dean") },
+            author: sitePerson(links),
+            creator: { "@id": abs(`/#${SITE.id}`) },
             offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
             ...(game.playUrl ? { gameLocation: game.playUrl, sameAs: game.playUrl } : {}),
             ...(game.sourceUrl ? { codeRepository: game.sourceUrl } : {}),

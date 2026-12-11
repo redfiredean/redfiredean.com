@@ -1,6 +1,7 @@
 /* RED FIRE: ScreenSpace AI's smoke, from screenspace-admin's stand-in copy (which carries one upstream guard). Departures, each marked RED FIRE below: the dye is the logo's red drifting toward its orange instead of the full rainbow, at a little more strength so red reads as bright, and touch drags paint it too, so phone visitors see it. And a `contained` mode for the smoke inside a hovered card (CardSmoke): the canvas fills its parent box, only a pointer inside that box paints, and `resetRef` wipes the field when it moves to another card. */
 "use client";
 
+import { SITE } from "@/lib/sites";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -613,14 +614,15 @@ export function SmokeBackground({
     // burning through orange to yellow. ×0.9 (upstream 0.4): pure red carries
     // far less luminance than the rainbow's greens, so it needs more dye to
     // read as bright through the dot grid.
+    // Both ends come from the site config (lib/sites.ts), so Devon's site
+    // runs the same smoke in blue.
     const fireColor = (t: number) => {
-      // "deep": #7A0A10 (dark crimson) → #C81E14 (the logo's base red).
-      const deep = tune.current.palette === "deep";
-      const r = deep ? 0.478 + (0.784 - 0.478) * t : 0.784 + (1 - 0.784) * t;
-      const g = deep ? 0.039 + (0.118 - 0.039) * t : 0.118 + (0.361 - 0.118) * t;
-      const b = deep ? 0.063 + (0.078 - 0.063) * t : 0.078 + (0.071 - 0.078) * t;
+      // "deep": dark → the logo's base colour.
+      const [from, to] = tune.current.palette === "deep" ? SITE.smoke.deep : SITE.smoke.fire;
+      const [wr, wg, wb] = SITE.smoke.weight;
+      const mix = (i: number) => from[i] + (to[i] - from[i]) * t;
       const k = tune.current.strength;
-      return { r: k * r, g: k * g * 0.8, b: k * b * 0.6 };
+      return { r: k * mix(0) * wr, g: k * mix(1) * wg, b: k * mix(2) * wb };
     };
 
     const splat = (

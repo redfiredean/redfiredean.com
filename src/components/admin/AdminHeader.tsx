@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import { logout } from "@/app/admin/actions";
+import { SITE } from "@/lib/sites";
 import { ArrowLeft, ExternalIcon, FlameMark } from "../icons";
 
 /* The phone bar's ground, `--glass-bar` (95% opaque), WITHOUT its backdrop blur:
@@ -18,7 +19,7 @@ export function AdminHeader() {
             <FlameMark size={19} mono />
           </span>
           <span className="text-fg text-[15px] font-bold tracking-[-0.01em]">
-            Red Fire <span className="text-fg-muted font-semibold">Admin</span>
+            {SITE.first} <span className="text-fg-muted font-semibold">Admin</span>
           </span>
         </Link>
         <div className="flex items-center gap-1">
@@ -40,7 +41,7 @@ export function AdminHeader() {
    both riding the `menu-in` entrance. */
 export function AdminTitle({
   title,
-  eyebrow = "Red Fire",
+  eyebrow = SITE.first,
   back,
   description,
   children,

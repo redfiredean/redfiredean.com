@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { syncNow } from "@/app/admin/actions";
 import { spring } from "@/lib/motion";
 import { RefreshIcon } from "../icons";
+import { SITE } from "@/lib/sites";
 
 export function SyncButton() {
   const [state, action, pending] = useActionState(syncNow, null);
@@ -13,7 +14,7 @@ export function SyncButton() {
       <div className="flex-1">
         <p className="text-fg text-[15px] font-semibold">Check for new stuff</p>
         <p className="text-fg-muted mt-0.5 text-[13px] leading-relaxed">
-          Looks at your GitHub and YouTube right now. It also happens on its own.
+          {SITE.githubUser ? "Looks at your GitHub and YouTube right now." : "Looks at your YouTube channel and playlists right now."} It also happens on its own.
         </p>
         <AnimatePresence mode="wait">
           {state && (

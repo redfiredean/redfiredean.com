@@ -1,8 +1,7 @@
-import { notFound } from "next/navigation";
 import { VideoBody, videoPath } from "@/components/details";
 import { ModalBody, ModalToolbar } from "@/components/Modal";
 import { Stage } from "@/components/Stage";
-import { getVideos } from "@/lib/content";
+import { getVideos, pageOrder } from "@/lib/content";
 import { neighbours } from "@/lib/neighbours";
 
 /* Built ahead of time so next/previous can prefetch and swap instantly. */
@@ -18,9 +17,12 @@ export async function generateStaticParams() {
 
 export default async function VideoModal({ params }: PageProps<"/content/[id]">) {
   const { id } = await params;
-  const videos = await getVideos();
+  // In the Content page's order (shelf by shelf), so next/previous follow it.
+  const videos = pageOrder(await getVideos());
   const video = videos.find((v) => v.youtubeId === id);
-  if (!video) notFound();
+  // Nothing to show (a hidden item, or the build's "none" placeholder when a
+  // list is empty, or a section this site doesn't have): no modal.
+  if (!video) return null;
   const nav = neighbours(videos, (v) => v.id === video.id, (v) => ({ href: videoPath(v), title: v.title }));
 
   return (

@@ -1,9 +1,9 @@
-import { notFound } from "next/navigation";
 import { ReviewBody, ReviewRating, reviewPath } from "@/components/details";
 import { ModalBody, ModalToolbar } from "@/components/Modal";
 import { Stage } from "@/components/Stage";
 import { getReviews } from "@/lib/content";
 import { neighbours } from "@/lib/neighbours";
+import { hasSection } from "@/lib/sites";
 
 /* Built ahead of time so next/previous can prefetch and swap instantly. */
 /* The whole modal depends on which item it is, so there's no shared shell to
@@ -12,15 +12,18 @@ import { neighbours } from "@/lib/neighbours";
 export const instant = false;
 
 export async function generateStaticParams() {
+  if (!hasSection("/reviews")) return [{ slug: "none" }];
   const reviews = await getReviews();
   return reviews.length ? reviews.map((r) => ({ slug: r.slug })) : [{ slug: "none" }];
 }
 
 export default async function ReviewModal({ params }: PageProps<"/reviews/[slug]">) {
   const { slug } = await params;
-  const reviews = await getReviews();
+  const reviews = hasSection("/reviews") ? await getReviews() : [];
   const review = reviews.find((r) => r.slug === slug);
-  if (!review) notFound();
+  // Nothing to show (a hidden item, or the build's "none" placeholder when a
+  // list is empty, or a section this site doesn't have): no modal.
+  if (!review) return null;
   const nav = neighbours(reviews, (r) => r.id === review.id, (r) => ({ href: reviewPath(r), title: `${r.gameTitle} review` }));
 
   return (

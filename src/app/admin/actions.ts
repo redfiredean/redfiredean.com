@@ -5,7 +5,7 @@ import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { db, games, reviews, settings, videos } from "@/db";
+import { challenges, db, games, reviews, settings, videos } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import {
   createSessionToken,
@@ -16,6 +16,7 @@ import {
 import { CONTENT_TAG } from "@/lib/content";
 import { cleanText, parseYouTubeId, slugify, todayISO } from "@/lib/format";
 import { TEXT_GROUPS } from "@/lib/site";
+import { SITE } from "@/lib/sites";
 import { pingIndexNow } from "@/lib/indexnow";
 import { changed, changedPaths, runSync } from "@/lib/sync";
 
@@ -78,9 +79,9 @@ export async function logout() {
 
 /* ------------------------------------------------- shared list actions */
 
-const TABLES = { games, videos, reviews } as const;
-type Kind = keyof typeof TABLES;
-const LIST_PATH: Record<Kind, string> = { games: "/games", videos: "/content", reviews: "/reviews" };
+const TABLES = { games, videos, reviews, challenges } as const;
+export type Kind = keyof typeof TABLES;
+const LIST_PATH: Record<Kind, string> = { games: "/games", videos: "/content", reviews: "/reviews", challenges: "/challenges" };
 
 function orderFor(kind: Kind) {
   if (kind === "videos") return [asc(videos.position), desc(videos.publishedAt)];
@@ -129,7 +130,7 @@ async function topPosition(kind: Kind) {
 /* --------------------------------------------------------------- games */
 
 async function uniqueSlug(
-  table: typeof games | typeof reviews,
+  table: typeof games | typeof reviews | typeof challenges,
   base: string,
   selfId?: number,
 ): Promise<string> {
@@ -196,6 +197,12 @@ export async function deleteGame(id: number) {
 
 /* -------------------------------------------------------------- videos */
 
+/** A shelf key from the form, if it's one this site has. */
+function shelfFrom(fd: FormData): string | null {
+  const v = str(fd, "shelf");
+  return SITE.shelves.some((s) => s.key === v) ? v : null;
+}
+
 export async function saveVideo(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const id = Number(fd.get("id"));
@@ -207,6 +214,7 @@ export async function saveVideo(_: FormState, fd: FormData): Promise<FormState> 
       title,
       description: cleanText(str(fd, "description")),
       visible: fd.get("visible") === "on",
+      ...(SITE.shelves.length ? { shelf: shelfFrom(fd) } : {}),
     })
     .where(eq(videos.id, id));
   published("/content");
@@ -230,12 +238,13 @@ export async function addVideo(_: FormState, fd: FormData): Promise<FormState> {
     if (res.ok) title = cleanText(((await res.json()) as { title?: string }).title ?? "") || title;
     else return { error: "YouTube couldn't find that video. Is it public?" };
   } catch {
-    /* keep the placeholder title; Dean can rename it */
+    /* keep the placeholder title; it can be renamed in the admin */
   }
   await db.insert(videos).values({
     youtubeId,
     title,
     isShort,
+    shelf: shelfFrom(fd),
     publishedAt: new Date(),
     position: await topPosition("videos"),
   });
@@ -302,6 +311,73 @@ export async function deleteReview(id: number) {
   redirect("/admin/reviews");
 }
 
+/* ---------------------------------------------------------- challenges */
+
+/** An ordered list field (steps, rules): one form value per item, blanks dropped. */
+const listFrom = (fd: FormData, k: string) =>
+  fd
+    .getAll(k)
+    .map((v) => cleanText(String(v)))
+    .filter(Boolean);
+
+function challengeFields(fd: FormData) {
+  return {
+    title: cleanText(str(fd, "title")),
+    description: cleanText(str(fd, "description")),
+    coverUrl: strOrNull(fd, "coverUrl"),
+    resultVideo: parseYouTubeId(str(fd, "resultVideo")),
+    resultShort: fd.get("resultVideoShort") === "1",
+    howtoVideo: parseYouTubeId(str(fd, "howtoVideo")),
+    howtoShort: fd.get("howtoVideoShort") === "1",
+    steps: listFrom(fd, "steps"),
+    rules: listFrom(fd, "rules"),
+    visible: fd.get("visible") === "on",
+  };
+}
+
+function challengeProblem(f: ReturnType<typeof challengeFields>): string | null {
+  if (!f.title) return "Give your trick shot a name.";
+  return null;
+}
+
+export async function createChallenge(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const fields = challengeFields(fd);
+  const problem = challengeProblem(fields);
+  if (problem) return { error: problem };
+  const slug = await uniqueSlug(challenges, slugify(fields.title));
+  await db.insert(challenges).values({
+    ...fields,
+    slug,
+    publishedAt: todayISO(),
+    position: await topPosition("challenges"),
+  });
+  published("/challenges", `/challenges/${slug}`);
+  redirect("/admin/challenges");
+}
+
+export async function saveChallenge(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = Number(fd.get("id"));
+  const fields = challengeFields(fd);
+  const problem = challengeProblem(fields);
+  if (problem) return { error: problem };
+  const [row] = await db
+    .update(challenges)
+    .set({ ...fields, updatedAt: new Date() })
+    .where(eq(challenges.id, id))
+    .returning({ slug: challenges.slug });
+  published("/challenges", ...(row ? [`/challenges/${row.slug}`] : []));
+  return { ok: true, message: "Saved!" };
+}
+
+export async function deleteChallenge(id: number) {
+  await requireAdmin();
+  await db.delete(challenges).where(eq(challenges.id, id));
+  published("/challenges");
+  redirect("/admin/challenges");
+}
+
 /* --------------------------------------------------------------- words */
 
 const EDITABLE_KEYS = new Set(TEXT_GROUPS.flatMap((g) => g.fields.map((f) => f.key)));
@@ -317,7 +393,7 @@ export async function saveWords(_: FormState, fd: FormData): Promise<FormState> 
       .values(e)
       .onConflictDoUpdate({ target: settings.key, set: { value: e.value } });
   }
-  published("/about", "/games", "/content", "/reviews");
+  published("/about", ...SITE.nav);
   return { ok: true, message: "Saved!" };
 }
 
@@ -336,5 +412,6 @@ export async function syncNow(): Promise<FormState> {
   if (r.newGames) parts.push(`${r.newGames} new game${r.newGames > 1 ? "s" : ""}`);
   if (r.newVideos) parts.push(`${r.newVideos} new video${r.newVideos > 1 ? "s" : ""}`);
   if (r.updatedGames) parts.push(`${r.updatedGames} game${r.updatedGames > 1 ? "s" : ""} updated`);
+  if (r.updatedVideos) parts.push(`${r.updatedVideos} video${r.updatedVideos > 1 ? "s" : ""} sorted onto a shelf`);
   return { ok: true, message: parts.length ? `Found ${parts.join(" and ")}!` : "All caught up. Nothing new." };
 }

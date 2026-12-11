@@ -4,6 +4,7 @@ import { AdminList } from "@/components/admin/AdminList";
 import { db, videos } from "@/db";
 import { requireAdmin } from "@/lib/admin";
 import { formatDate, youtubeThumb } from "@/lib/format";
+import { SITE } from "@/lib/sites";
 import { Shell } from "../Shell";
 import { AddVideo } from "./AddVideo";
 
@@ -15,7 +16,11 @@ export default async function AdminVideos() {
       <AdminTitle
         title="Videos"
         back={{ href: "/admin", label: "Home" }}
-        description="New YouTube uploads show up here on their own. Drag to change the order, and hide any you don't want on your site."
+        description={
+          SITE.shelves.length
+            ? "New YouTube uploads show up here on their own. Put a video in your Trick Shots or Games playlist on YouTube and it lands on that shelf. Drag to change the order, and hide any you don't want on your site."
+            : "New YouTube uploads show up here on their own. Drag to change the order, and hide any you don't want on your site."
+        }
       />
       <AdminBody>
       <AddVideo />
@@ -25,7 +30,13 @@ export default async function AdminVideos() {
           rows={rows.map((v) => ({
             id: v.id,
             title: v.title,
-            subtitle: `${v.isShort ? "Short · " : ""}${formatDate(v.publishedAt)}`,
+            subtitle: [
+              SITE.shelves.length ? (SITE.shelves.find((s) => s.key === v.shelf)?.title ?? "No shelf") : null,
+              v.isShort ? "Short" : null,
+              formatDate(v.publishedAt),
+            ]
+              .filter(Boolean)
+              .join(" · "),
             visible: v.visible,
             editHref: `/admin/videos/${v.id}`,
             image: youtubeThumb(v.youtubeId),

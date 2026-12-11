@@ -2,10 +2,12 @@
  * Structured data (schema.org JSON-LD). Search engines read it for rich
  * results, and answer engines (ChatGPT, Perplexity, Google's AI answers) read
  * it to know exactly what a page is: a game Dean made, a video, a review with
- * a star rating. Every value comes from the database, so it updates itself.
+ * a star rating, one of Devon's trick shot challenges. Every value comes from the database, so it updates itself.
  */
-export const SITE_URL = "https://redfiredean.com";
-export const SITE_NAME = "Red Fire Dean";
+import { SITE } from "./sites";
+
+export const SITE_URL = SITE.url;
+export const SITE_NAME = SITE.name;
 
 /** IndexNow key. Public by design: it is served at /indexnow-key.txt so Bing can check pings are ours. */
 export const INDEXNOW_KEY = "4551f27e5a44803d6a8fb2eb7069c07c";
@@ -14,15 +16,16 @@ export function abs(path: string) {
   return path.startsWith("http") ? path : `${SITE_URL}${path}`;
 }
 
-export function deanPerson(links: { youtube: string; github: string }) {
+/** The kid the site belongs to. Every page's author/creator points here. */
+export function sitePerson(links: { youtube: string; github?: string }) {
   return {
     "@type": "Person",
-    "@id": `${SITE_URL}/#dean`,
-    name: "Dean",
-    alternateName: "Red Fire Dean",
+    "@id": `${SITE_URL}/#${SITE.id}`,
+    name: SITE.kid,
+    alternateName: SITE.name,
     url: SITE_URL,
     sameAs: [links.youtube, links.github].filter(Boolean),
-    knowsAbout: ["Game development", "HTML5 games", "Video games"],
+    knowsAbout: SITE.person.knowsAbout,
   };
 }
 

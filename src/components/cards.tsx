@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
-import type { Game, Review, Video } from "@/db/schema";
+import type { Challenge, Game, Review, Video } from "@/db/schema";
 import { excerpt, formatDate, youtubeThumb } from "@/lib/format";
 import { getVideoStats } from "@/lib/video-stats";
 import { Cover } from "./Cover";
@@ -104,6 +104,36 @@ export function ReviewCard({ review, i = 0 }: { review: Review; i?: number }) {
         )}
         <h3 className="text-fg text-[17px] font-semibold tracking-[-0.01em]">{review.gameTitle}</h3>
         <p className="text-fg-muted text-[13px] leading-relaxed">{excerpt(review.body, 140)}</p>
+      </div>
+    </Link>
+  );
+}
+
+/** The challenge's picture: the uploaded thumbnail, else the shot video's frame. */
+export const challengeCover = (c: Challenge) => c.coverUrl ?? (c.resultVideo ? youtubeThumb(c.resultVideo) : null);
+
+export function ChallengeCard({ challenge: c, i = 0 }: { challenge: Challenge; i?: number }) {
+  const chips = [
+    c.steps.length > 0 && `${c.steps.length} ${c.steps.length === 1 ? "step" : "steps"}`,
+    c.rules.length > 0 && `${c.rules.length} ${c.rules.length === 1 ? "rule" : "rules"}`,
+  ].filter(Boolean) as string[];
+  return (
+    <Link href={`/challenges/${c.slug}`} className={CARD} style={item(i)}>
+      <div className="relative aspect-video overflow-hidden [container-type:inline-size]">
+        <Cover src={challengeCover(c)} title={c.title} />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        {chips.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((t) => (
+              <span key={t} className="rf-chip">
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+        <h3 className="text-fg text-[17px] font-semibold tracking-[-0.01em]">{c.title}</h3>
+        {c.description && <p className="text-fg-muted text-[13px] leading-relaxed">{excerpt(c.description, 120)}</p>}
       </div>
     </Link>
   );

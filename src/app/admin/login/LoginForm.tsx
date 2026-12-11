@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { FlameMark } from "@/components/icons";
 import { authStepContainer, spring, stillAuthStepContainer } from "@/lib/motion";
 import { login } from "../actions";
+import { SITE } from "@/lib/sites";
 
 /* screenspace-admin's AuthShell: no panel, straight on the ground; the brand
    tile, the heading, then the form, each springing in on the step stagger. */
@@ -30,7 +31,7 @@ export function LoginForm() {
               <FlameMark size={40} mono />
             </span>
             <div className="flex w-full flex-col gap-1.5">
-              <h1 className="text-fg text-xl font-bold tracking-[-0.01em] text-balance">Red Fire Admin</h1>
+              <h1 className="text-fg text-xl font-bold tracking-[-0.01em] text-balance">{SITE.first} Admin</h1>
               <p className="text-fg-dim w-full text-[13px] leading-relaxed">Type your password to edit your site.</p>
             </div>
           </motion.div>

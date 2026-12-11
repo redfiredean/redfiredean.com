@@ -4,29 +4,47 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AboutIcon, FlameMark, GitHubIcon, YouTubeIcon } from "@/components/icons";
 import { Stage, Words } from "@/components/Stage";
-import { getGames, getReviews, getText, getVideos } from "@/lib/content";
+import { getChallenges, getGames, getReviews, getText, getVideos } from "@/lib/content";
 import { paragraphs } from "@/lib/format";
+import { hasSection, SITE } from "@/lib/sites";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Who Red Fire Dean is: a young game developer and YouTuber.",
+  description:
+    SITE.id === "devon"
+      ? "Who Blue Fire Devon is: a young trick shot maker and YouTuber."
+      : "Who Red Fire Dean is: a young game developer and YouTuber.",
   alternates: { canonical: "/about" },
 };
 
 export default async function AboutPage() {
-  const [text, games, videos, reviews] = await Promise.all([getText(), getGames(), getVideos(), getReviews()]);
+  const [text, games, videos, reviews, challenges] = await Promise.all([
+    getText(),
+    hasSection("/games") ? getGames() : [],
+    getVideos(),
+    hasSection("/reviews") ? getReviews() : [],
+    hasSection("/challenges") ? getChallenges() : [],
+  ]);
   const photo = text["about.photo"];
-  const stats = [
-    { n: games.length, label: games.length === 1 ? "Game built" : "Games built", href: "/games" as const },
-    { n: videos.length, label: videos.length === 1 ? "Video" : "Videos", href: "/content" as const },
-    { n: reviews.length, label: reviews.length === 1 ? "Review" : "Reviews", href: "/reviews" as const },
-  ];
+  const shelfCount = (key: string) => videos.filter((v) => v.shelf === key).length;
+  const stats =
+    SITE.id === "devon"
+      ? [
+          { n: challenges.length, label: challenges.length === 1 ? "Challenge" : "Challenges", href: "/challenges" as const },
+          { n: shelfCount("trick-shots"), label: "Trick shots", href: "/content" as const },
+          { n: shelfCount("games"), label: "Game videos", href: "/content" as const },
+        ]
+      : [
+          { n: games.length, label: games.length === 1 ? "Game built" : "Games built", href: "/games" as const },
+          { n: videos.length, label: videos.length === 1 ? "Video" : "Videos", href: "/content" as const },
+          { n: reviews.length, label: reviews.length === 1 ? "Review" : "Reviews", href: "/reviews" as const },
+        ];
 
   return (
     <Stage className="mx-auto max-w-[1100px] px-8 pt-20 max-md:px-4 max-md:pt-12">
       <p className="st-eyebrow flex items-center gap-2 [--icon-accent-o:1] [--icon-accent:var(--accent)]">
         <AboutIcon size={18} className="text-fg-muted" />
-        <span className="rf-eyebrow">Red Fire</span>
+        <span className="rf-eyebrow">{SITE.first}</span>
       </p>
       <h1 className="rf-display text-fg mt-3">
         <Words text="About" />
@@ -46,16 +64,18 @@ export default async function AboutPage() {
             <a href={text["links.youtube"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-primary">
               <YouTubeIcon /> YouTube
             </a>
-            <a href={text["links.github"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary">
-              <GitHubIcon /> GitHub
-            </a>
+            {text["links.github"] && (
+              <a href={text["links.github"]} target="_blank" rel="noreferrer" className="rf-btn rf-btn-secondary">
+                <GitHubIcon /> GitHub
+              </a>
+            )}
           </div>
         </div>
 
         <aside className="space-y-4">
           <div className="rf-card st-item relative aspect-square overflow-hidden shadow-card" style={{ "--st-base": "500ms" } as CSSProperties}>
             {photo ? (
-              <img src={photo} alt="Dean" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={photo} alt={SITE.kid} className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_75%,color-mix(in_oklab,var(--brand-to)_35%,transparent),transparent_70%)]">
                 <FlameMark size={140} />

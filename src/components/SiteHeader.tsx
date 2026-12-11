@@ -7,26 +7,23 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { spring, springSoft } from "@/lib/motion";
 import { FireBand } from "./FireBand";
 import { MusicButton } from "./MusicButton";
-import { AboutIcon, CloseIcon, ContentIcon, FlameMark, GamesIcon, MenuIcon, ReviewsIcon, YouTubeIcon } from "./icons";
+import { SECTION_LABELS, SITE } from "@/lib/sites";
+import { CloseIcon, FlameMark, MenuIcon, SECTION_ICONS, YouTubeIcon } from "./icons";
 
-export const NAV = [
-  { href: "/games", label: "Games", Icon: GamesIcon },
-  { href: "/content", label: "Content", Icon: ContentIcon },
-  { href: "/reviews", label: "Reviews", Icon: ReviewsIcon },
-  { href: "/about", label: "About", Icon: AboutIcon },
-] as const;
+/** This site's sections (lib/sites.ts). */
+export const NAV = SITE.nav.map((href) => ({ href, label: SECTION_LABELS[href], Icon: SECTION_ICONS[href] }));
 
 /* The bar is frosted glass: see-through enough that the page scrolls visibly
    under it, blurred so text behind it never fights the links. The blur sits
    over the smoke, so it recomputes as the smoke moves, but only for this one
    64px strip. The phone menu sheet stays solid: a full-screen blur would cost
    that on every frame. */
-/* A faint red tint in the glass: the brand red at 7% over the 62% ground. */
+/* A faint tint in the glass: the brand colour at 7% over the 62% ground. */
 const GLASS =
   "bg-[color-mix(in_oklab,var(--brand-to)_7%,color-mix(in_oklab,var(--ground-solid)_62%,transparent))] backdrop-blur-xl backdrop-saturate-150";
 const SHEET = "bg-[var(--ground-solid)]";
 
-/* Lights the section icon's accent detail red. */
+/* Lights the section icon's accent detail in the brand colour. */
 const ICON_ON = "[--icon-accent:var(--accent)] [--icon-accent-o:1]";
 const ICON_HOVER = "hover:[--icon-accent:var(--accent)] hover:[--icon-accent-o:1]";
 
@@ -35,7 +32,7 @@ export function Wordmark() {
     <span className="rf-wordmark flex items-center gap-2.5">
       <FlameMark size={30} className="rf-flame" />
       <span className="font-display text-[16px] leading-none font-bold tracking-[-0.01em] text-fg">
-        Red Fire <span className="rf-dean font-semibold">Dean</span>
+        {SITE.first} <span className="rf-kid font-semibold">{SITE.kid}</span>
       </span>
     </span>
   );
@@ -148,7 +145,7 @@ export function SiteHeader({ youtube }: { youtube: string }) {
       <div aria-hidden className={`absolute inset-0 -z-10 ${GLASS}`} />
       <FireBand />
       <div className="mx-auto grid h-16 max-w-[1240px] grid-cols-[1fr_auto] items-center gap-4 px-8 max-md:px-4 md:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" aria-label="Red Fire Dean home" onClick={() => setOpen(false)} className="w-fit">
+        <Link href="/" aria-label={`${SITE.name} home`} onClick={() => setOpen(false)} className="w-fit">
           <Wordmark />
         </Link>
 

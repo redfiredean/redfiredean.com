@@ -20,10 +20,10 @@ export type AdminRow = {
 };
 
 /**
- * Games, videos and reviews in the admin: drag a row (or its grip) to reorder,
+ * Games, videos, reviews and challenges in the admin: drag a row (or its grip) to reorder,
  * tap Showing/Hidden to put it on or off the site, tap the row to edit it.
  */
-export function AdminList({ kind, rows }: { kind: "games" | "videos" | "reviews"; rows: AdminRow[] }) {
+export function AdminList({ kind, rows }: { kind: "games" | "videos" | "reviews" | "challenges"; rows: AdminRow[] }) {
   return (
     <SortableList
       items={rows}
